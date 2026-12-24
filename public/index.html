@@ -6,7 +6,7 @@
 <title>AfiliadoDash · Shopee × Meta Ads</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=3">
+<link rel="stylesheet" href="/styles.css?v=4">
 </head>
 <body>
 <div id="login" class="login-wrap" hidden>
@@ -74,16 +74,15 @@
     </div>
     <div id="view-novo" hidden>
       <section class="panel">
-        <div class="panel-head"><h2>Cadastrar produto e gerar link</h2><span>cole o link da Shopee, o dashboard gera o link rastreável</span></div>
+        <div class="panel-head"><h2>Cadastrar produto e gerar link</h2><span>cole o link da Shopee e os Sub IDs — o resto é automático</span></div>
         <form id="productForm" class="form-grid">
           <label>Link do produto ou de afiliado da Shopee<input id="pfLink" placeholder="https://s.shopee.com.br/... ou link do produto" required></label>
-          <label>Nome da campanha<input id="pfName" placeholder="Ex.: Saia shorts" required></label>
           <div class="row">
             <label>Sub ID 1<input id="pfSub1" placeholder="saiashorts" required></label>
             <label>Sub ID 2<input id="pfSub2" placeholder="instagram"></label>
           </div>
           <label>ID do item Shopee (opcional, pra comissão atual)<input id="pfItem" inputmode="numeric" placeholder="22094323212"></label>
-          <button class="btn-primary" type="submit">Gerar link e cadastrar campanha</button>
+          <button class="btn-primary" type="submit">Gerar link rastreável</button>
         </form>
         <div id="generatedLink" style="margin-top:14px"></div>
         <p class="muted" style="margin-top:14px">Use o link gerado no anúncio do Meta Ads. As vendas que entrarem por ele vêm com esses Sub IDs e o dashboard cruza automaticamente com a campanha.</p>
@@ -96,6 +95,6 @@
     <footer id="foot"></footer>
   </main>
 </div>
-<script src="/app.js?v=3"></script>
+<script src="/app.js?v=4"></script>
 </body>
 </html>

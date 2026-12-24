@@ -155,7 +155,6 @@ document.getElementById('productForm').onsubmit = async (e) => {
   box.innerHTML = '<div class="card muted">Gerando link…</div>';
   const payload = {
     link: document.getElementById('pfLink').value.trim(),
-    name: document.getElementById('pfName').value.trim(),
     subId1: document.getElementById('pfSub1').value.trim(),
     subId2: document.getElementById('pfSub2').value.trim(),
     itemId: document.getElementById('pfItem').value.trim(),
@@ -164,9 +163,9 @@ document.getElementById('productForm').onsubmit = async (e) => {
     const res = await fetch('/api/campaigns', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || 'Erro ao gerar');
-    box.innerHTML = `<div class="generated"><strong>Link gerado e campanha cadastrada ✅</strong><code>${esc(data.generated)}</code>
+    box.innerHTML = `<div class="generated"><strong>Link rastreável gerado ✅</strong><code>${esc(data.generated)}</code>
       <button class="btn-ghost" type="button" onclick="navigator.clipboard.writeText('${esc(data.generated)}');this.textContent='Copiado!'">Copiar link</button>
-      <span class="muted">Cole esse link no anúncio do Meta Ads. As vendas dele serão rastreadas pelos Sub IDs ${esc(payload.subId1)}${payload.subId2 ? '/' + esc(payload.subId2) : ''}.</span></div>`;
+      <span class="muted">Cole esse link no anúncio do Meta Ads. O dashboard reconhece a campanha sozinho pelo Sub ID e cruza gasto com comissão. Sub IDs: ${esc(payload.subId1)}${payload.subId2 ? '/' + esc(payload.subId2) : ''}.</span></div>`;
     await load();
   } catch (err) {
     box.innerHTML = '<div class="card" style="color:var(--red)">' + esc(err.message) + '</div>';
