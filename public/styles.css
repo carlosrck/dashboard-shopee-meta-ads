@@ -98,3 +98,26 @@ footer{color:var(--muted);font-size:12px;padding:16px 2px 28px}
 .thumb-empty{display:grid;place-items:center;background:var(--surface-2,#222);font-size:22px}
 .card.product{display:flex;gap:12px;align-items:center}
 .card.product .amount{margin-left:auto}
+
+/* Mobile otimizado */
+@media (max-width: 760px) {
+  body { font-size: 15px; }
+  main { padding: 14px 12px 92px; }
+  .topbar h1 { font-size: 22px; }
+  .toolbar { flex-wrap: wrap; gap: 8px; }
+  .segmented { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+  .segmented button { flex: 1 1 auto; padding: 10px 8px; font-size: 13px; min-height: 42px; }
+  #campaignFilter, .field input { min-height: 42px; font-size: 15px; }
+  #kpis, #metaKpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kpi .value { font-size: 22px; }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { min-width: 560px; }
+  .card.campaign { flex-direction: column; align-items: stretch; gap: 10px; }
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+  .side-nav { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 50; display: flex; justify-content: space-around; padding: 8px 4px calc(8px + env(safe-area-inset-bottom)); background: var(--surface, #121826); border-top: 1px solid rgba(255,255,255,.08); }
+  .side-nav a { font-size: 11px; padding: 8px 6px; text-align: center; }
+  .sidebar .brand, .sidebar .side-foot { display: none; }
+  input, select, button { font-size: 16px; }
+  .btn-primary { width: 100%; min-height: 48px; }
+  .thumb { width: 46px; height: 46px; }
+}
