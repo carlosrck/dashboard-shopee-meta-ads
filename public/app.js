@@ -1,7 +1,7 @@
 'use strict';
 let DATA = null;
 let preset = 'last';
-let oneDay = '';
+let dateFrom = '', dateTo = '';
 let campaignId = '';
 
 const brl = (v) => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
@@ -10,7 +10,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 function selectedDates() {
   const dates = [...new Set(DATA.series.map((s) => s.date))].sort();
-  if (oneDay) return dates.filter((d) => d === oneDay);
+  if (preset === 'custom') return dates.filter((d) => (!dateFrom || d >= dateFrom) && (!dateTo || d <= dateTo));
+  if (preset === 'yesterday') { const y = new Date(Date.now() - 86400000).toISOString().slice(0, 10); return dates.filter((d) => d === y); }
   if (preset === 'last') return DATA.lastCompleteDay ? [DATA.lastCompleteDay] : dates.slice(-1);
   if (preset === 'all') return dates;
   return dates.slice(-Number(preset));
@@ -45,7 +46,7 @@ function render() {
     const rate = parseFloat(o.commissionRate) * 100;
     return `<div class="card"><div class="muted">Comissão atual do produto anunciado · ${esc(c.name)} · Sub ID ${esc((c.subIds || []).join('/'))}</div>
       <div class="big">${rate.toFixed(1).replace('.', ',')}% <span class="muted">${brl(parseFloat(o.commission))} por venda · preço ${brl(parseFloat(o.priceMin))}</span></div>
-      <div class="muted">${esc(o.productName || '')}</div></div>`;
+      <div class="muted">${o.imageUrl ? `<img class="thumb" src="${esc(o.imageUrl)}" alt="" loading="lazy"> ` : ''}${esc(o.productName || '')}</div></div>`;
   }).join('');
 
   const byDay = {};
@@ -73,7 +74,7 @@ function render() {
   const daySet = new Set(dates);
   const products = DATA.pendingProducts.filter((p) => daySet.has(p.date) && (!campaignId || p.campaignId === campaignId));
   document.getElementById('products').innerHTML = products.length ? products.map((p) =>
-    `<div class="card product"><div><strong>${esc(p.name)}</strong><div class="muted">${fmtDay(p.date)} · ${esc(p.shopName)} · ${p.orders} pedido(s)</div></div><div class="amount">${brl(p.commission)}</div></div>`
+    `<div class="card product">${p.image ? `<img class="thumb" src="${esc(p.image)}" alt="" loading="lazy">` : '<div class="thumb thumb-empty">🛍️</div>'}<div><strong>${esc(p.name)}</strong><div class="muted">${fmtDay(p.date)} · ${esc(p.shopName)} · ${p.orders} pedido(s)</div></div><div class="amount">${brl(p.commission)}</div></div>`
   ).join('') : '<div class="card muted">Nenhum produto pendente no período selecionado.</div>';
 
   renderMeta(dates);
@@ -124,11 +125,12 @@ async function load() {
 }
 document.getElementById('refresh').onclick = load;
 document.querySelectorAll('#presets button').forEach((b) => b.onclick = () => {
-  preset = b.dataset.preset; oneDay = ''; document.getElementById('oneDay').value = '';
+  preset = b.dataset.preset; document.getElementById('customRange').hidden = preset !== 'custom';
   document.querySelectorAll('#presets button').forEach((x) => x.classList.toggle('active', x === b));
   render();
 });
-document.getElementById('oneDay').onchange = (e) => { oneDay = e.target.value; render(); };
+document.getElementById('dateFrom').onchange = (e) => { dateFrom = e.target.value; render(); };
+document.getElementById('dateTo').onchange = (e) => { dateTo = e.target.value; render(); };
 document.getElementById('campaignFilter').onchange = (e) => { campaignId = e.target.value; render(); };
 function showLogin() {
   document.getElementById('login').hidden = false;
@@ -148,6 +150,7 @@ document.querySelectorAll('.side-nav a').forEach((a) => a.onclick = (e) => {
   document.getElementById('view-overview').hidden = view !== 'overview';
   document.getElementById('view-meta').hidden = view !== 'meta';
   document.getElementById('view-novo').hidden = view !== 'novo';
+  document.getElementById('presets').hidden = view === 'novo';
   document.querySelector('.topbar h1').textContent = view === 'meta' ? 'Meta Ads' : view === 'novo' ? 'Novo produto' : 'Visão geral';
   if (a.dataset.scroll) document.getElementById(a.dataset.scroll).scrollIntoView({ behavior: 'smooth' });
 });

@@ -6,7 +6,7 @@
 <title>AfiliadoDash · Shopee × Meta Ads</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=6">
+<link rel="stylesheet" href="/styles.css?v=7">
 </head>
 <body>
 <div id="login" class="login-wrap" hidden>
@@ -41,11 +41,13 @@
     <nav id="presets" class="toolbar">
       <div class="segmented">
         <button data-preset="last" class="active">Último dia</button>
+        <button data-preset="yesterday">Ontem</button>
         <button data-preset="7">7 dias</button>
         <button data-preset="30">30 dias</button>
         <button data-preset="all">Tudo</button>
+        <button data-preset="custom">Personalizado</button>
       </div>
-      <label class="field">Um dia só <input type="date" id="oneDay"></label>
+      <span id="customRange" hidden><label class="field">De <input type="date" id="dateFrom"></label> <label class="field">Até <input type="date" id="dateTo"></label></span>
       <select id="campaignFilter"><option value="">Todas as campanhas</option></select>
     </nav>
     <div id="view-overview">
@@ -93,6 +95,6 @@
     <footer id="foot"></footer>
   </main>
 </div>
-<script src="/app.js?v=6"></script>
+<script src="/app.js?v=7"></script>
 </body>
 </html>
