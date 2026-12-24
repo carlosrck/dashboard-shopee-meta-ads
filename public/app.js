@@ -89,7 +89,9 @@ function renderMeta(dates) {
   const list = (DATA.metaCampaigns || []).map((m) => {
     let spend = 0, impressions = 0, clicks = 0;
     for (const d of Object.keys(m.daily || {})) if (daySet.has(d)) { spend += m.daily[d].spend; impressions += m.daily[d].impressions; clicks += m.daily[d].clicks; }
-    return { ...m, spend, impressions, clicks, ctr: impressions ? clicks / impressions * 100 : 0, cpc: clicks ? spend / clicks : 0, cpm: impressions ? spend / impressions * 1000 : 0 };
+    const camp = DATA.campaigns.find((c) => c.metaCampaignId === m.id || c.name === m.name);
+    const commission = camp ? DATA.series.filter((x) => x.campaignId === camp.id && daySet.has(x.date)).reduce((a, x) => a + x.commission, 0) : 0;
+    return { ...m, spend, impressions, clicks, commission, roas: spend > 0 && commission > 0 ? commission / spend : null, ctr: impressions ? clicks / impressions * 100 : 0, cpc: clicks ? spend / clicks : 0, cpm: impressions ? spend / impressions * 1000 : 0 };
   }).filter((m) => m.spend > 0 || m.impressions > 0);
   const tot = list.reduce((a, m) => ({ spend: a.spend + m.spend, impressions: a.impressions + m.impressions, clicks: a.clicks + m.clicks }), { spend: 0, impressions: 0, clicks: 0 });
   const num = (v) => Math.round(v).toLocaleString('pt-BR');
@@ -103,8 +105,8 @@ function renderMeta(dates) {
     <td><strong>${esc(m.name)}</strong></td>
     <td class="${m.status === 'ACTIVE' ? 'status-active' : 'status-paused'}">${m.status === 'ACTIVE' ? 'Ativa' : m.status === 'PAUSED' ? 'Pausada' : esc(m.status || '—')}</td>
     <td>${m.dailyBudget ? brl(m.dailyBudget) : '—'}</td><td>${brl(m.spend)}</td><td>${num(m.impressions)}</td><td>${num(m.clicks)}</td>
-    <td>${m.ctr.toFixed(2).replace('.', ',')}%</td><td>${brl(m.cpc)}</td><td>${brl(m.cpm)}</td></tr>`).join('')
-    : '<tr><td colspan="9" class="muted">Nenhuma campanha com gasto no período.</td></tr>';
+    <td>${m.ctr.toFixed(2).replace('.', ',')}%</td><td>${brl(m.cpc)}</td><td>${brl(m.cpm)}</td><td>${m.roas === null ? '—' : m.roas.toFixed(2).replace('.', ',')}</td></tr>`).join('')
+    : '<tr><td colspan="10" class="muted">Nenhuma campanha com gasto no período.</td></tr>';
 }
 function toggleCampaign(id) { campaignId = campaignId === id ? '' : id; document.getElementById('campaignFilter').value = campaignId; render(); }
 async function load() {
