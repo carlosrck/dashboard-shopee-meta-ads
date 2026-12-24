@@ -77,6 +77,8 @@ function render() {
   ).join('') : '<div class="card muted">Nenhum produto pendente no período selecionado.</div>';
 
   renderMeta(dates);
+  document.getElementById('registeredCampaigns').innerHTML = DATA.campaigns.map((c) =>
+    `<div class="card"><strong>${esc(c.name)}</strong><div class="muted">Sub ID ${esc((c.subIds || []).join('/') || '—')}${c.advertisedItemId ? ' · item ' + esc(c.advertisedItemId) : ''}</div></div>`).join('');
   document.getElementById('foot').textContent = 'Atualizado em ' + new Date(DATA.generatedAt).toLocaleString('pt-BR') +
     (DATA.warnings && DATA.warnings.length ? ' · Avisos: ' + DATA.warnings.join(' | ') : '');
 }
@@ -105,6 +107,7 @@ function renderMeta(dates) {
 }
 function toggleCampaign(id) { campaignId = campaignId === id ? '' : id; document.getElementById('campaignFilter').value = campaignId; render(); }
 async function load() {
+  if (!sessionStorage.getItem('dash_logged')) { showLogin(); return; }
   const res = await fetch('/api/dashboard?days=30');
   if (res.status === 401) { showLogin(); return; }
   DATA = await res.json();
@@ -134,7 +137,7 @@ document.getElementById('loginForm').onsubmit = async (e) => {
   const err = document.getElementById('loginError');
   err.textContent = '';
   const res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: document.getElementById('loginPass').value }) });
-  if (res.ok) load(); else err.textContent = 'Senha incorreta, tenta de novo.';
+  if (res.ok) { sessionStorage.setItem('dash_logged', '1'); load(); } else err.textContent = 'Senha incorreta, tenta de novo.';
 };
 document.querySelectorAll('.side-nav a').forEach((a) => a.onclick = (e) => {
   e.preventDefault();
@@ -142,7 +145,31 @@ document.querySelectorAll('.side-nav a').forEach((a) => a.onclick = (e) => {
   const view = a.dataset.view || 'overview';
   document.getElementById('view-overview').hidden = view !== 'overview';
   document.getElementById('view-meta').hidden = view !== 'meta';
-  document.querySelector('.topbar h1').textContent = view === 'meta' ? 'Meta Ads' : 'Visão geral';
+  document.getElementById('view-novo').hidden = view !== 'novo';
+  document.querySelector('.topbar h1').textContent = view === 'meta' ? 'Meta Ads' : view === 'novo' ? 'Novo produto' : 'Visão geral';
   if (a.dataset.scroll) document.getElementById(a.dataset.scroll).scrollIntoView({ behavior: 'smooth' });
 });
+document.getElementById('productForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const box = document.getElementById('generatedLink');
+  box.innerHTML = '<div class="card muted">Gerando link…</div>';
+  const payload = {
+    link: document.getElementById('pfLink').value.trim(),
+    name: document.getElementById('pfName').value.trim(),
+    subId1: document.getElementById('pfSub1').value.trim(),
+    subId2: document.getElementById('pfSub2').value.trim(),
+    itemId: document.getElementById('pfItem').value.trim(),
+  };
+  try {
+    const res = await fetch('/api/campaigns', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Erro ao gerar');
+    box.innerHTML = `<div class="generated"><strong>Link gerado e campanha cadastrada ✅</strong><code>${esc(data.generated)}</code>
+      <button class="btn-ghost" type="button" onclick="navigator.clipboard.writeText('${esc(data.generated)}');this.textContent='Copiado!'">Copiar link</button>
+      <span class="muted">Cole esse link no anúncio do Meta Ads. As vendas dele serão rastreadas pelos Sub IDs ${esc(payload.subId1)}${payload.subId2 ? '/' + esc(payload.subId2) : ''}.</span></div>`;
+    await load();
+  } catch (err) {
+    box.innerHTML = '<div class="card" style="color:var(--red)">' + esc(err.message) + '</div>';
+  }
+};
 load().catch((e) => { document.getElementById('banner').innerHTML = '<div class="warn">Erro ao carregar: ' + esc(e.message) + '</div>'; });
