@@ -4,10 +4,11 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { getDashboard } = require('./lib/handler');
+const push = require('./lib/push');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml' };
 
 function authToken() { return crypto.createHash('sha256').update(String(process.env.DASHBOARD_PASSWORD || '')).digest('hex'); }
 function authorized(req) {
@@ -73,6 +74,21 @@ const server = http.createServer(async (req, res) => {
     return res.end('{"error":"login"}');
   }
   const url = new URL(req.url, 'http://localhost');
+  if (url.pathname === '/api/push/key') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ publicKey: push.vapidKeys().publicKey }));
+  }
+  if (url.pathname === '/api/push/subscribe' && req.method === 'POST') {
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 10000) req.destroy(); });
+    req.on('end', () => {
+      try { push.addSubscription(JSON.parse(body)); } catch {}
+      push.notifyAll('AfiliadoDash', 'Notificações ativadas ✅ Você será avisado quando a comissão mudar.');
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end('{"ok":true}');
+    });
+    return;
+  }
   if (url.pathname === '/api/dashboard') {
     try {
       const data = await getDashboard(process.env, Number(url.searchParams.get('days')) || 30);
