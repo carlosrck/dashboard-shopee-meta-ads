@@ -3,6 +3,7 @@ let DATA = null;
 let preset = 'last';
 let dateFrom = '', dateTo = '';
 let campaignId = '';
+let alertsHtml = null;
 
 const brl = (v) => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
 const fmtDay = (d) => d ? d.split('-').reverse().join('/') : '—';
@@ -24,6 +25,24 @@ function totals() {
   return rows().reduce((a, s) => ({ spend: a.spend + s.spend, commission: a.commission + s.commission, orders: a.orders + s.orders }), { spend: 0, commission: 0, orders: 0 });
 }
 
+function commissionAlerts() {
+  if (alertsHtml !== null) return alertsHtml;
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('commissionRates') || '{}'); } catch {}
+  const alerts = [];
+  for (const c of DATA.campaigns) {
+    if (!c.offer) continue;
+    const rate = parseFloat(c.offer.commissionRate);
+    const key = c.metaCampaignId || c.name;
+    if (saved[key] !== undefined && saved[key] !== rate) {
+      alerts.push(`<div class="warn"><strong>⚠️ Comissão mudou — ${esc(c.name)}</strong><br>De ${(saved[key] * 100).toFixed(1).replace('.', ',')}% para ${(rate * 100).toFixed(1).replace('.', ',')}% · agora ${brl(parseFloat(c.offer.commission))} por venda · ${esc(c.offer.productName || '')}</div>`);
+    }
+    saved[key] = rate;
+  }
+  localStorage.setItem('commissionRates', JSON.stringify(saved));
+  alertsHtml = alerts.join('');
+  return alertsHtml;
+}
 function render() {
   const t = totals();
   const profit = t.commission - t.spend;
@@ -41,7 +60,7 @@ function render() {
   ].map(([l, v, sub, accent], i) => `<div class="kpi" style="--accent:${accent}"><div class="label">${l}</div><div class="value ${i === 3 ? (profit >= 0 ? 'pos' : 'neg') : ''}">${v}</div><div class="sub">${sub}</div></div>`).join('');
 
   const camps = DATA.campaigns.filter((c) => !campaignId || c.id === campaignId);
-  document.getElementById('commission').innerHTML = camps.filter((c) => c.offer).map((c) => {
+  document.getElementById('commission').innerHTML = commissionAlerts() + camps.filter((c) => c.offer).map((c) => {
     const o = c.offer;
     const rate = parseFloat(o.commissionRate) * 100;
     return `<div class="card"><div class="muted">Comissão atual do produto anunciado · ${esc(c.name)} · Sub ID ${esc((c.subIds || []).join('/'))}</div>
