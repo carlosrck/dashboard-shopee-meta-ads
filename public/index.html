@@ -3,40 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dashboard Shopee × Meta Ads</title>
+<title>AfiliadoDash · Shopee × Meta Ads</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<header>
-  <h1>Dashboard Shopee × Meta Ads</h1>
-  <button id="refresh" type="button">Atualizar</button>
-</header>
-<div id="banner"></div>
-<nav id="presets">
-  <button data-preset="last" class="active">Último dia</button>
-  <button data-preset="7">7 dias</button>
-  <button data-preset="30">30 dias</button>
-  <button data-preset="all">Tudo</button>
-  <label>Um dia só <input type="date" id="oneDay"></label>
-  <select id="campaignFilter"><option value="">Todas as campanhas</option></select>
-</nav>
-<div id="showing"></div>
-<section id="kpis"></section>
-<section id="commission"></section>
-<section>
-  <h2>ROAS e lucro por dia</h2>
-  <div id="chart"></div>
-  <table id="daily"><thead><tr><th>Dia</th><th>Gasto</th><th>Comissão</th><th>Lucro</th><th>ROAS</th></tr></thead><tbody></tbody></table>
-</section>
-<section>
-  <h2>Campanhas</h2>
-  <div id="campaigns"></div>
-</section>
-<section>
-  <h2>Produtos vendidos · comissão pendente</h2>
-  <div id="products"></div>
-</section>
-<footer id="foot"></footer>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="logo">A</div><div><strong>AfiliadoDash</strong><span>Shopee × Meta Ads</span></div></div>
+    <nav class="side-nav">
+      <a class="active" href="#">Visão geral</a>
+      <a href="#campanhas">Campanhas</a>
+      <a href="#produtos">Produtos pendentes</a>
+    </nav>
+    <div class="side-foot">Dados diretos das APIs<br>Atualiza ao abrir</div>
+  </aside>
+  <main>
+    <header class="topbar">
+      <div><h1>Visão geral</h1><p id="showing">Carregando…</p></div>
+      <button id="refresh" type="button">↻ Atualizar</button>
+    </header>
+    <div id="banner"></div>
+    <nav id="presets" class="toolbar">
+      <div class="segmented">
+        <button data-preset="last" class="active">Último dia</button>
+        <button data-preset="7">7 dias</button>
+        <button data-preset="30">30 dias</button>
+        <button data-preset="all">Tudo</button>
+      </div>
+      <label class="field">Um dia só <input type="date" id="oneDay"></label>
+      <select id="campaignFilter"><option value="">Todas as campanhas</option></select>
+    </nav>
+    <section id="kpis"></section>
+    <section id="commission"></section>
+    <section class="panel">
+      <div class="panel-head"><h2>Lucro por dia</h2><span>verde = lucro · vermelho = prejuízo</span></div>
+      <div id="chart"></div>
+      <div class="table-wrap"><table id="daily"><thead><tr><th>Dia</th><th>Gasto</th><th>Comissão</th><th>Lucro</th><th>ROAS</th></tr></thead><tbody></tbody></table></div>
+    </section>
+    <section class="panel" id="campanhas">
+      <div class="panel-head"><h2>Campanhas</h2><span>toque para filtrar</span></div>
+      <div id="campaigns"></div>
+    </section>
+    <section class="panel" id="produtos">
+      <div class="panel-head"><h2>Produtos vendidos</h2><span>comissão pendente no período</span></div>
+      <div id="products"></div>
+    </section>
+    <footer id="foot"></footer>
+  </main>
+</div>
 <script src="/app.js"></script>
 </body>
 </html>

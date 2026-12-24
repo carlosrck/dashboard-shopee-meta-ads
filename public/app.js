@@ -31,12 +31,13 @@ function render() {
   document.getElementById('showing').textContent = dates.length
     ? 'Mostrando: ' + (dates.length === 1 ? fmtDay(dates[0]) : fmtDay(dates[0]) + ' a ' + fmtDay(dates[dates.length - 1]))
     : 'Sem dados no período';
+  const roi = t.spend > 0 ? (profit / t.spend * 100).toFixed(0).replace('-', '−') + '%' : '—';
   document.getElementById('kpis').innerHTML = [
-    ['ROAS', roas === null ? '—' : roas.toFixed(2).replace('.', ',')],
-    ['Gasto Meta Ads', brl(t.spend)],
-    ['Comissão Shopee', brl(t.commission)],
-    ['Lucro', brl(profit)],
-  ].map(([l, v], i) => `<div class="kpi"><div class="label">${l}</div><div class="value ${i === 3 ? (profit >= 0 ? 'pos' : 'neg') : ''}">${v}</div></div>`).join('');
+    ['ROAS', roas === null ? '—' : roas.toFixed(2).replace('.', ','), 'retorno sobre o gasto', '#ee4d2d'],
+    ['Gasto Meta Ads', brl(t.spend), 'investimento no período', '#2f7bff'],
+    ['Comissão Shopee', brl(t.commission), t.orders + ' pedido(s) no período', '#ffb020'],
+    ['Lucro', brl(profit), 'ROI ' + roi, profit >= 0 ? '#2ee59d' : '#ff6b6b'],
+  ].map(([l, v, sub, accent], i) => `<div class="kpi" style="--accent:${accent}"><div class="label">${l}</div><div class="value ${i === 3 ? (profit >= 0 ? 'pos' : 'neg') : ''}">${v}</div><div class="sub">${sub}</div></div>`).join('');
 
   const camps = DATA.campaigns.filter((c) => !campaignId || c.id === campaignId);
   document.getElementById('commission').innerHTML = camps.filter((c) => c.offer).map((c) => {
@@ -64,21 +65,22 @@ function render() {
   document.getElementById('campaigns').innerHTML = DATA.campaigns.map((c) => {
     const sel = rows().filter((s) => s.campaignId === c.id).reduce((a, s) => ({ spend: a.spend + s.spend, commission: a.commission + s.commission }), { spend: 0, commission: 0 });
     const p = sel.commission - sel.spend;
-    return `<div class="card"><strong>${esc(c.name)}</strong> ${c.subIdPending ? '<span class="muted">· Sub ID pendente de confirmação</span>' : ''}
-      <div class="muted">Sub IDs: ${esc((c.subIds || []).join(', ') || '—')}</div>
-      <div>Gasto ${brl(sel.spend)} · Comissão ${brl(sel.commission)} · <span class="${p >= 0 ? 'pos' : 'neg'}">Lucro ${brl(p)}</span> · ROAS ${sel.spend > 0 ? (sel.commission / sel.spend).toFixed(2).replace('.', ',') : '—'}</div></div>`;
+    return `<div class="card campaign" onclick="toggleCampaign('${c.id}')"><div><strong>${esc(c.name)}</strong> <span class="badge">ativa</span> ${c.subIdPending ? '<span class="muted">· Sub ID pendente</span>' : ''}
+      <div class="muted">Sub ID ${esc((c.subIds || []).join('/') || '—')}</div></div>
+      <div class="metrics"><div><span>Gasto</span><strong>${brl(sel.spend)}</strong></div><div><span>Comissão</span><strong>${brl(sel.commission)}</strong></div><div><span>Lucro</span><strong class="${p >= 0 ? 'pos' : 'neg'}">${brl(p)}</strong></div><div><span>ROAS</span><strong>${sel.spend > 0 ? (sel.commission / sel.spend).toFixed(2).replace('.', ',') : '—'}</strong></div></div></div>`;
   }).join('') + (DATA.unassigned && DATA.unassigned.orders ? `<div class="card muted">Comissão sem campanha vinculada: ${brl(DATA.unassigned.commission)} (${DATA.unassigned.orders} pedidos)</div>` : '');
 
   const daySet = new Set(dates);
   const products = DATA.pendingProducts.filter((p) => daySet.has(p.date) && (!campaignId || p.campaignId === campaignId));
   document.getElementById('products').innerHTML = products.length ? products.map((p) =>
-    `<div class="card product"><div><strong>${esc(p.name)}</strong><div class="muted">${fmtDay(p.date)} · ${esc(p.shopName)} · ${p.orders} pedido(s)</div></div><div>${brl(p.commission)}</div></div>`
+    `<div class="card product"><div><strong>${esc(p.name)}</strong><div class="muted">${fmtDay(p.date)} · ${esc(p.shopName)} · ${p.orders} pedido(s)</div></div><div class="amount">${brl(p.commission)}</div></div>`
   ).join('') : '<div class="card muted">Nenhum produto pendente no período selecionado.</div>';
 
   document.getElementById('foot').textContent = 'Atualizado em ' + new Date(DATA.generatedAt).toLocaleString('pt-BR') +
     (DATA.warnings && DATA.warnings.length ? ' · Avisos: ' + DATA.warnings.join(' | ') : '');
 }
 
+function toggleCampaign(id) { campaignId = campaignId === id ? '' : id; document.getElementById('campaignFilter').value = campaignId; render(); }
 async function load() {
   const res = await fetch('/api/dashboard?days=30');
   DATA = await res.json();
