@@ -18,8 +18,9 @@ function authorized(req) {
   return decoded.slice(decoded.indexOf(':') + 1) === pw;
 }
 
+function url0(req) { try { return new URL(req.url, 'http://localhost').pathname; } catch { return ''; } }
 const server = http.createServer(async (req, res) => {
-  if (!authorized(req)) {
+  if (url0(req) !== '/privacidade.html' && !authorized(req)) {
     res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Dashboard"' });
     return res.end('Senha necessária');
   }
