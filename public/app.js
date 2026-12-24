@@ -129,7 +129,7 @@ function renderMeta(dates) {
 }
 function toggleCampaign(id) { campaignId = campaignId === id ? '' : id; document.getElementById('campaignFilter').value = campaignId; render(); }
 async function load() {
-  if (!sessionStorage.getItem('dash_logged')) { showLogin(); return; }
+  if (!sessionStorage.getItem('dash_logged') && !localStorage.getItem('dash_keep')) { showLogin(); return; }
   const res = await fetch('/api/dashboard?days=30');
   if (res.status === 401) { showLogin(); return; }
   DATA = await res.json();
@@ -164,7 +164,7 @@ document.getElementById('loginForm').onsubmit = async (e) => {
   const err = document.getElementById('loginError');
   err.textContent = '';
   const res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: document.getElementById('loginPass').value }) });
-  if (res.ok) { sessionStorage.setItem('dash_logged', '1'); load(); } else err.textContent = 'Senha incorreta, tenta de novo.';
+  if (res.ok) { sessionStorage.setItem('dash_logged', '1'); if (document.getElementById('keepLogged').checked) localStorage.setItem('dash_keep', '1'); else localStorage.removeItem('dash_keep'); load(); } else err.textContent = 'Senha incorreta, tenta de novo.';
 };
 document.querySelectorAll('.side-nav a').forEach((a) => a.onclick = (e) => {
   e.preventDefault();
