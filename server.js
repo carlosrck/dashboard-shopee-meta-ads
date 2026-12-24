@@ -39,6 +39,35 @@ const server = http.createServer(async (req, res) => {
     });
     return;
   }
+  if (url0(req) === '/api/campaigns' && req.method === 'POST') {
+    if (!authorized(req)) { res.writeHead(401, { 'Content-Type': 'application/json' }); return res.end('{"error":"login"}'); }
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 20000) req.destroy(); });
+    req.on('end', () => {
+      try {
+        const { link, name, subId1, subId2, itemId } = JSON.parse(body);
+        const clean = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const s1 = clean(subId1), s2 = clean(subId2);
+        if (!link || !name || !s1) throw new Error('Preencha link, nome e Sub ID 1');
+        const u = new URL(link);
+        u.searchParams.set('utm_content', [s1, s2].filter(Boolean).join('-') + '---');
+        const generated = u.toString();
+        const file = path.join(__dirname, 'data', 'campaigns.json');
+        let store = { campaigns: [] };
+        try { store = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
+        store.campaigns = (store.campaigns || []).filter((c) => c.name.toLowerCase() !== String(name).toLowerCase());
+        store.campaigns.push({ name: String(name), subIds: [s1, s2].filter(Boolean), advertisedItemId: itemId ? Number(itemId) : null, link: generated });
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, JSON.stringify(store, null, 2));
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: true, generated, campaigns: store.campaigns }));
+      } catch (e) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: e.message }));
+      }
+    });
+    return;
+  }
   if (url0(req).startsWith('/api/') && !authorized(req)) {
     res.writeHead(401, { 'Content-Type': 'application/json' });
     return res.end('{"error":"login"}');
