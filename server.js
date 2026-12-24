@@ -123,5 +123,26 @@ const server = http.createServer(async (req, res) => {
   fs.createReadStream(full).pipe(res);
 });
 
-if (require.main === module) server.listen(PORT, () => console.log('Dashboard em http://localhost:' + PORT));
+let lastNotifiedDay = null;
+async function dailyPushCheck() {
+  try {
+    const data = await getDashboard(process.env, 30);
+    const day = data.lastCompleteDay;
+    if (!day || day === lastNotifiedDay) return;
+    const rows = (data.series || []).filter((x) => x.date === day);
+    const spend = rows.reduce((a, x) => a + x.spend, 0);
+    const commission = rows.reduce((a, x) => a + x.commission, 0);
+    if (!spend && !commission) return;
+    const profit = commission - spend;
+    const brl = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
+    const title = profit > 1 ? '🎉 Dia de lucro!' : profit < -1 ? '💪 Dia difícil, amanhã a gente recupera' : '🤝 Dia no empate';
+    const body = `${day.split('-').reverse().join('/')}: gasto ${brl(spend)} · comissão ${brl(commission)} · ${profit >= 0 ? 'lucro' : 'prejuízo'} ${brl(Math.abs(profit))} · ROAS ${spend > 0 ? (commission / spend).toFixed(2).replace('.', ',') : '—'}`;
+    const results = await push.notifyAll(title, body);
+    if (results.some((r) => r === 201)) lastNotifiedDay = day;
+  } catch {}
+}
+if (require.main === module) {
+  server.listen(PORT, () => console.log('Dashboard em http://localhost:' + PORT));
+  setInterval(dailyPushCheck, 30 * 60 * 1000);
+}
 module.exports = server;
