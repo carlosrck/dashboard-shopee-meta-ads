@@ -1,0 +1,1 @@
+{"description":"Dashboard Shopee × Meta Ads — site standalone com API oficial da Shopee","engines":{"node":">=18"},"name":"dashboard-shopee-meta-ads","private":true,"scripts":{"start":"node server.js","test":"node --test test/dashboard.test.js"},"type":"commonjs","version":"1.0.0"}

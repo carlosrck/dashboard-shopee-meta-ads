@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: dashboard-shopee-meta-ads
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: node server.js
+    envVars:
+      - key: SHOPEE_APP_ID
+        sync: false
+      - key: SHOPEE_APP_SECRET
+        sync: false
+      - key: META_ACCESS_TOKEN
+        sync: false
+      - key: META_AD_ACCOUNT_ID
+        sync: false
+      - key: DASHBOARD_PASSWORD
+        sync: false
