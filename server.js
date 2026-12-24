@@ -1,5 +1,6 @@
 'use strict';
 const http = require('http');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { getDashboard } = require('./lib/handler');
@@ -8,9 +9,12 @@ const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 
+function authToken() { return crypto.createHash('sha256').update(String(process.env.DASHBOARD_PASSWORD || '')).digest('hex'); }
 function authorized(req) {
   const pw = process.env.DASHBOARD_PASSWORD;
   if (!pw) return true;
+  const cookie = String(req.headers.cookie || '');
+  if (cookie.split(';').some((c) => c.trim() === 'dash_auth=' + authToken())) return true;
   const header = req.headers.authorization || '';
   const [scheme, encoded] = header.split(' ');
   if (scheme !== 'Basic' || !encoded) return false;
@@ -20,9 +24,24 @@ function authorized(req) {
 
 function url0(req) { try { return new URL(req.url, 'http://localhost').pathname; } catch { return ''; } }
 const server = http.createServer(async (req, res) => {
-  if (url0(req) !== '/privacidade.html' && !authorized(req)) {
-    res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Dashboard"' });
-    return res.end('Senha necessária');
+  if (url0(req) === '/api/login' && req.method === 'POST') {
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 10000) req.destroy(); });
+    req.on('end', () => {
+      let pw = '';
+      try { pw = JSON.parse(body).password || ''; } catch {}
+      if (!process.env.DASHBOARD_PASSWORD || pw === process.env.DASHBOARD_PASSWORD) {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': 'dash_auth=' + authToken() + '; HttpOnly; Path=/; Max-Age=2592000; SameSite=Lax' });
+        return res.end('{"ok":true}');
+      }
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      res.end('{"ok":false,"error":"Senha incorreta"}');
+    });
+    return;
+  }
+  if (url0(req).startsWith('/api/') && !authorized(req)) {
+    res.writeHead(401, { 'Content-Type': 'application/json' });
+    return res.end('{"error":"login"}');
   }
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/api/dashboard') {
