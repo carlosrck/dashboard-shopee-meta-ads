@@ -90,7 +90,19 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   if (url.pathname === '/api/push/test') {
-    const results = await push.notifyAll('AfiliadoDash 🔔', 'Teste de notificação funcionando! Comissão atual da saia: 16% · R$ 14,24 por venda.');
+    let title = 'AfiliadoDash 🔔', body = 'Teste de notificação funcionando!';
+    try {
+      const data = await getDashboard(process.env, 30);
+      const day = data.lastCompleteDay;
+      const rows = (data.series || []).filter((x) => x.date === day);
+      const spend = rows.reduce((a, x) => a + x.spend, 0);
+      const commission = rows.reduce((a, x) => a + x.commission, 0);
+      const profit = commission - spend;
+      const brl = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
+      title = profit >= 0 ? '🎉 Dia de lucro!' : '💪 Dia difícil, amanhã a gente recupera';
+      body = `${day.split('-').reverse().join('/')}: gasto ${brl(spend)} · comissão ${brl(commission)} · ${profit >= 0 ? 'lucro' : 'prejuízo'} ${brl(Math.abs(profit))} · ROAS ${spend > 0 ? (commission / spend).toFixed(2).replace('.', ',') : '—'}`;
+    } catch {}
+    const results = await push.notifyAll(title, body);
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ ok: true, subscriptions: push.subscriptions().length, results }));
   }
