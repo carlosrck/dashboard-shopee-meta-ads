@@ -143,6 +143,7 @@ async function load() {
   const sel = document.getElementById('campaignFilter');
   sel.innerHTML = '<option value="">Todas as campanhas</option>' + DATA.campaigns.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
   render();
+  setupPush();
 }
 document.getElementById('refresh').onclick = load;
 document.querySelectorAll('#presets button').forEach((b) => b.onclick = () => {
@@ -199,3 +200,18 @@ document.getElementById('productForm').onsubmit = async (e) => {
   }
 };
 load().catch((e) => { document.getElementById('banner').innerHTML = '<div class="warn">Erro ao carregar: ' + esc(e.message) + '</div>'; });
+
+// Notificações push
+async function setupPush() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+  try {
+    const reg = await navigator.serviceWorker.register('/sw.js');
+    if (Notification.permission === 'default') await Notification.requestPermission();
+    if (Notification.permission !== 'granted') return;
+    const { publicKey } = await (await fetch('/api/push/key')).json();
+    const key = Uint8Array.from(atob(publicKey.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    await fetch('/api/push/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sub) });
+  } catch {}
+}
