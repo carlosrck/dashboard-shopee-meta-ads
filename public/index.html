@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Shopee × Meta Ads</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header>
+  <h1>Dashboard Shopee × Meta Ads</h1>
+  <button id="refresh" type="button">Atualizar</button>
+</header>
+<div id="banner"></div>
+<nav id="presets">
+  <button data-preset="last" class="active">Último dia</button>
+  <button data-preset="7">7 dias</button>
+  <button data-preset="30">30 dias</button>
+  <button data-preset="all">Tudo</button>
+  <label>Um dia só <input type="date" id="oneDay"></label>
+  <select id="campaignFilter"><option value="">Todas as campanhas</option></select>
+</nav>
+<div id="showing"></div>
+<section id="kpis"></section>
+<section id="commission"></section>
+<section>
+  <h2>ROAS e lucro por dia</h2>
+  <div id="chart"></div>
+  <table id="daily"><thead><tr><th>Dia</th><th>Gasto</th><th>Comissão</th><th>Lucro</th><th>ROAS</th></tr></thead><tbody></tbody></table>
+</section>
+<section>
+  <h2>Campanhas</h2>
+  <div id="campaigns"></div>
+</section>
+<section>
+  <h2>Produtos vendidos · comissão pendente</h2>
+  <div id="products"></div>
+</section>
+<footer id="foot"></footer>
+<script src="/app.js"></script>
+</body>
+</html>
