@@ -121,3 +121,12 @@ footer{color:var(--muted);font-size:12px;padding:16px 2px 28px}
   .btn-primary { width: 100%; min-height: 48px; }
   .thumb { width: 46px; height: 46px; }
 }
+.side-nav a{color:var(--muted);text-decoration:none}
+.side-nav a.active{color:var(--text)}
+@media (max-width:760px){
+  .segmented{display:grid;grid-template-columns:repeat(3,1fr)}
+  .segmented button{width:100%}
+  .big{font-size:34px}
+  .side-nav a{color:#9fb0c9}
+  .side-nav a.active{color:#fff;background:rgba(238,77,45,.18);border-radius:10px}
+}
