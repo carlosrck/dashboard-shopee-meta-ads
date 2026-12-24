@@ -47,8 +47,8 @@ const server = http.createServer(async (req, res) => {
       try {
         const { link, name, subId1, subId2, itemId } = JSON.parse(body);
         const clean = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        const s1 = clean(subId1), s2 = clean(subId2);
-        if (!link || !s1) throw new Error('Preencha o link e o Sub ID 1');
+        const s1 = clean(subId1) || ('dash' + Date.now().toString(36)); const s2 = clean(subId2) || 'instagram';
+        if (!link) throw new Error('Cole o link da Shopee');
         const u = new URL(link);
         u.searchParams.set('utm_content', [s1, s2].filter(Boolean).join('-') + '---');
         const generated = u.toString();
