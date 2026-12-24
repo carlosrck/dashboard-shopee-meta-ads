@@ -11,7 +11,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 function selectedDates() {
   const dates = [...new Set(DATA.series.map((s) => s.date))].sort();
   if (preset === 'custom') return dates.filter((d) => (!dateFrom || d >= dateFrom) && (!dateTo || d <= dateTo));
-  if (preset === 'yesterday') { const y = new Date(Date.now() - 86400000).toISOString().slice(0, 10); return dates.filter((d) => d === y); }
+  if (preset === 'yesterday') { const base = DATA.lastCompleteDay || dates[dates.length - 1]; const y = new Date(base + 'T12:00:00Z'); y.setUTCDate(y.getUTCDate() - 1); return dates.filter((d) => d === y.toISOString().slice(0, 10)); }
   if (preset === 'last') return DATA.lastCompleteDay ? [DATA.lastCompleteDay] : dates.slice(-1);
   if (preset === 'all') return dates;
   return dates.slice(-Number(preset));
@@ -129,6 +129,7 @@ document.querySelectorAll('#presets button').forEach((b) => b.onclick = () => {
   document.querySelectorAll('#presets button').forEach((x) => x.classList.toggle('active', x === b));
   render();
 });
+document.querySelectorAll('#customRange input[type=date]').forEach((i) => i.onclick = () => { try { i.showPicker(); } catch {} });
 document.getElementById('dateFrom').onchange = (e) => { dateFrom = e.target.value; render(); };
 document.getElementById('dateTo').onchange = (e) => { dateTo = e.target.value; render(); };
 document.getElementById('campaignFilter').onchange = (e) => { campaignId = e.target.value; render(); };
