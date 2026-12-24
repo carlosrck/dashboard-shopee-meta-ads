@@ -26,6 +26,7 @@
     <nav class="side-nav">
       <a class="active" href="#" data-view="overview">Visão geral</a>
       <a href="#" data-view="meta">Meta Ads</a>
+      <a href="#" data-view="novo">Novo produto</a>
       <a href="#" data-view="overview" data-scroll="campanhas">Campanhas</a>
       <a href="#" data-view="overview" data-scroll="produtos">Produtos pendentes</a>
     </nav>
@@ -69,6 +70,27 @@
       <section class="panel">
         <div class="panel-head"><h2>Campanhas do Meta Ads</h2><span>no período selecionado</span></div>
         <div class="table-wrap"><table id="metaTable"><thead><tr><th>Campanha</th><th>Status</th><th>Orçamento/dia</th><th>Gasto</th><th>Impressões</th><th>Cliques</th><th>CTR</th><th>CPC</th><th>CPM</th></tr></thead><tbody></tbody></table></div>
+      </section>
+    </div>
+    <div id="view-novo" hidden>
+      <section class="panel">
+        <div class="panel-head"><h2>Cadastrar produto e gerar link</h2><span>cole o link da Shopee, o dashboard gera o link rastreável</span></div>
+        <form id="productForm" class="form-grid">
+          <label>Link do produto ou de afiliado da Shopee<input id="pfLink" placeholder="https://s.shopee.com.br/... ou link do produto" required></label>
+          <label>Nome da campanha<input id="pfName" placeholder="Ex.: Saia shorts" required></label>
+          <div class="row">
+            <label>Sub ID 1<input id="pfSub1" placeholder="saiashorts" required></label>
+            <label>Sub ID 2<input id="pfSub2" placeholder="instagram"></label>
+          </div>
+          <label>ID do item Shopee (opcional, pra comissão atual)<input id="pfItem" inputmode="numeric" placeholder="22094323212"></label>
+          <button class="btn-primary" type="submit">Gerar link e cadastrar campanha</button>
+        </form>
+        <div id="generatedLink" style="margin-top:14px"></div>
+        <p class="muted" style="margin-top:14px">Use o link gerado no anúncio do Meta Ads. As vendas que entrarem por ele vêm com esses Sub IDs e o dashboard cruza automaticamente com a campanha.</p>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Campanhas cadastradas</h2><span>vinculadas por Sub ID</span></div>
+        <div id="registeredCampaigns"></div>
       </section>
     </div>
     <footer id="foot"></footer>

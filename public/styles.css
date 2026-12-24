@@ -1,4 +1,5 @@
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 :root{--bg:#0b0f17;--panel:#121826;--panel2:#171f31;--border:#232e45;--text:#f2f5fb;--muted:#93a3bd;--orange:#ee4d2d;--blue:#2f7bff;--green:#2ee59d;--red:#ff6b6b}
 body{margin:0;font-family:Inter,system-ui,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#1d2b4d 0,transparent 60%),var(--bg);color:var(--text)}
 .shell{display:flex;min-height:100vh}
@@ -83,3 +84,12 @@ footer{color:var(--muted);font-size:12px;padding:16px 2px 28px}
  .side-nav a{font-size:12px;padding:9px 8px}
  main{padding-bottom:86px}
 }
+
+.form-grid{display:grid;gap:13px}
+.form-grid label{display:grid;gap:7px;color:var(--muted);font-size:13px;font-weight:600}
+.form-grid input{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:13px;color:var(--text);font-family:inherit;font-size:14px;width:100%}
+.form-grid .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn-primary{background:linear-gradient(135deg,var(--orange),#ff7a45);border:0;color:#fff;font-weight:800;border-radius:13px;padding:14px;cursor:pointer;font-size:15px}
+.btn-ghost{background:var(--panel2);border:1px solid var(--border);color:var(--text);font-weight:700;border-radius:12px;padding:12px;cursor:pointer}
+.generated{display:grid;gap:10px;background:rgba(46,229,157,.07);border:1px solid rgba(46,229,157,.35);border-radius:16px;padding:16px;word-break:break-all}
+.generated code{font-size:13px;color:var(--green)}
