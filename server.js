@@ -89,6 +89,11 @@ const server = http.createServer(async (req, res) => {
     });
     return;
   }
+  if (url.pathname === '/api/push/test') {
+    await push.notifyAll('AfiliadoDash 🔔', 'Teste de notificação funcionando! Comissão atual da saia: 16% · R$ 14,24 por venda.');
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ ok: true, subscriptions: push.subscriptions().length }));
+  }
   if (url.pathname === '/api/dashboard') {
     try {
       const data = await getDashboard(process.env, Number(url.searchParams.get('days')) || 30);
