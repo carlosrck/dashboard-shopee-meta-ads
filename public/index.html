@@ -9,13 +9,25 @@
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<div class="shell">
+<div id="login" class="login-wrap" hidden>
+  <form id="loginForm" class="login-card">
+    <div class="logo big-logo">A</div>
+    <h1>AfiliadoDash</h1>
+    <p>Shopee × Meta Ads</p>
+    <label>Usuário<input id="loginUser" autocomplete="username" placeholder="carlos"></label>
+    <label>Senha<input id="loginPass" type="password" autocomplete="current-password" placeholder="Sua senha"></label>
+    <div id="loginError" class="login-error"></div>
+    <button type="submit">Entrar</button>
+  </form>
+</div>
+<div class="shell" id="appShell" hidden>
   <aside class="sidebar">
     <div class="brand"><div class="logo">A</div><div><strong>AfiliadoDash</strong><span>Shopee × Meta Ads</span></div></div>
     <nav class="side-nav">
-      <a class="active" href="#">Visão geral</a>
-      <a href="#campanhas">Campanhas</a>
-      <a href="#produtos">Produtos pendentes</a>
+      <a class="active" href="#" data-view="overview">Visão geral</a>
+      <a href="#" data-view="meta">Meta Ads</a>
+      <a href="#" data-view="overview" data-scroll="campanhas">Campanhas</a>
+      <a href="#" data-view="overview" data-scroll="produtos">Produtos pendentes</a>
     </nav>
     <div class="side-foot">Dados diretos das APIs<br>Atualiza ao abrir</div>
   </aside>
@@ -35,6 +47,7 @@
       <label class="field">Um dia só <input type="date" id="oneDay"></label>
       <select id="campaignFilter"><option value="">Todas as campanhas</option></select>
     </nav>
+    <div id="view-overview">
     <section id="kpis"></section>
     <section id="commission"></section>
     <section class="panel">
@@ -50,6 +63,14 @@
       <div class="panel-head"><h2>Produtos vendidos</h2><span>comissão pendente no período</span></div>
       <div id="products"></div>
     </section>
+    </div>
+    <div id="view-meta" hidden>
+      <section id="metaKpis"></section>
+      <section class="panel">
+        <div class="panel-head"><h2>Campanhas do Meta Ads</h2><span>no período selecionado</span></div>
+        <div class="table-wrap"><table id="metaTable"><thead><tr><th>Campanha</th><th>Status</th><th>Orçamento/dia</th><th>Gasto</th><th>Impressões</th><th>Cliques</th><th>CTR</th><th>CPC</th><th>CPM</th></tr></thead><tbody></tbody></table></div>
+      </section>
+    </div>
     <footer id="foot"></footer>
   </main>
 </div>

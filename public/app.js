@@ -76,14 +76,40 @@ function render() {
     `<div class="card product"><div><strong>${esc(p.name)}</strong><div class="muted">${fmtDay(p.date)} · ${esc(p.shopName)} · ${p.orders} pedido(s)</div></div><div class="amount">${brl(p.commission)}</div></div>`
   ).join('') : '<div class="card muted">Nenhum produto pendente no período selecionado.</div>';
 
+  renderMeta(dates);
   document.getElementById('foot').textContent = 'Atualizado em ' + new Date(DATA.generatedAt).toLocaleString('pt-BR') +
     (DATA.warnings && DATA.warnings.length ? ' · Avisos: ' + DATA.warnings.join(' | ') : '');
 }
 
+function renderMeta(dates) {
+  const daySet = new Set(dates);
+  const list = (DATA.metaCampaigns || []).map((m) => {
+    let spend = 0, impressions = 0, clicks = 0;
+    for (const d of Object.keys(m.daily || {})) if (daySet.has(d)) { spend += m.daily[d].spend; impressions += m.daily[d].impressions; clicks += m.daily[d].clicks; }
+    return { ...m, spend, impressions, clicks, ctr: impressions ? clicks / impressions * 100 : 0, cpc: clicks ? spend / clicks : 0, cpm: impressions ? spend / impressions * 1000 : 0 };
+  }).filter((m) => m.spend > 0 || m.impressions > 0);
+  const tot = list.reduce((a, m) => ({ spend: a.spend + m.spend, impressions: a.impressions + m.impressions, clicks: a.clicks + m.clicks }), { spend: 0, impressions: 0, clicks: 0 });
+  const num = (v) => Math.round(v).toLocaleString('pt-BR');
+  document.getElementById('metaKpis').innerHTML = [
+    ['Gasto total', brl(tot.spend), list.length + ' campanha(s) com gasto', '#2f7bff'],
+    ['Cliques', num(tot.clicks), 'CPC médio ' + brl(tot.clicks ? tot.spend / tot.clicks : 0), '#ee4d2d'],
+    ['Impressões', num(tot.impressions), 'CPM médio ' + brl(tot.impressions ? tot.spend / tot.impressions * 1000 : 0), '#ffb020'],
+    ['CTR médio', (tot.impressions ? tot.clicks / tot.impressions * 100 : 0).toFixed(2).replace('.', ',') + '%', 'cliques por impressão', '#2ee59d'],
+  ].map(([l, v, sub, accent]) => `<div class="kpi" style="--accent:${accent}"><div class="label">${l}</div><div class="value">${v}</div><div class="sub">${sub}</div></div>`).join('');
+  document.querySelector('#metaTable tbody').innerHTML = list.length ? list.map((m) => `<tr>
+    <td><strong>${esc(m.name)}</strong></td>
+    <td class="${m.status === 'ACTIVE' ? 'status-active' : 'status-paused'}">${m.status === 'ACTIVE' ? 'Ativa' : m.status === 'PAUSED' ? 'Pausada' : esc(m.status || '—')}</td>
+    <td>${m.dailyBudget ? brl(m.dailyBudget) : '—'}</td><td>${brl(m.spend)}</td><td>${num(m.impressions)}</td><td>${num(m.clicks)}</td>
+    <td>${m.ctr.toFixed(2).replace('.', ',')}%</td><td>${brl(m.cpc)}</td><td>${brl(m.cpm)}</td></tr>`).join('')
+    : '<tr><td colspan="9" class="muted">Nenhuma campanha com gasto no período.</td></tr>';
+}
 function toggleCampaign(id) { campaignId = campaignId === id ? '' : id; document.getElementById('campaignFilter').value = campaignId; render(); }
 async function load() {
   const res = await fetch('/api/dashboard?days=30');
+  if (res.status === 401) { showLogin(); return; }
   DATA = await res.json();
+  document.getElementById('login').hidden = true;
+  document.getElementById('appShell').hidden = false;
   if (DATA.mode === 'demo') {
     document.getElementById('banner').innerHTML = `<div class="warn"><strong>Modo demonstração</strong> — dados de exemplo, não são suas vendas. Configure as variáveis <code>${DATA.missing.join(', ')}</code> no Render/Vercel para ligar suas contas (veja o README).</div>`;
   }
@@ -99,4 +125,24 @@ document.querySelectorAll('#presets button').forEach((b) => b.onclick = () => {
 });
 document.getElementById('oneDay').onchange = (e) => { oneDay = e.target.value; render(); };
 document.getElementById('campaignFilter').onchange = (e) => { campaignId = e.target.value; render(); };
+function showLogin() {
+  document.getElementById('login').hidden = false;
+  document.getElementById('appShell').hidden = true;
+}
+document.getElementById('loginForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const err = document.getElementById('loginError');
+  err.textContent = '';
+  const res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: document.getElementById('loginPass').value }) });
+  if (res.ok) load(); else err.textContent = 'Senha incorreta, tenta de novo.';
+};
+document.querySelectorAll('.side-nav a').forEach((a) => a.onclick = (e) => {
+  e.preventDefault();
+  document.querySelectorAll('.side-nav a').forEach((x) => x.classList.toggle('active', x === a));
+  const view = a.dataset.view || 'overview';
+  document.getElementById('view-overview').hidden = view !== 'overview';
+  document.getElementById('view-meta').hidden = view !== 'meta';
+  document.querySelector('.topbar h1').textContent = view === 'meta' ? 'Meta Ads' : 'Visão geral';
+  if (a.dataset.scroll) document.getElementById(a.dataset.scroll).scrollIntoView({ behavior: 'smooth' });
+});
 load().catch((e) => { document.getElementById('banner').innerHTML = '<div class="warn">Erro ao carregar: ' + esc(e.message) + '</div>'; });
