@@ -116,6 +116,8 @@ async function load() {
   if (DATA.mode === 'demo') {
     document.getElementById('banner').innerHTML = `<div class="warn"><strong>Modo demonstração</strong> — dados de exemplo, não são suas vendas. Configure as variáveis <code>${DATA.missing.join(', ')}</code> no Render/Vercel para ligar suas contas (veja o README).</div>`;
   }
+  const existing = document.getElementById('pfExisting');
+  existing.innerHTML = '<option value="">Não — produto/campanha nova</option>' + DATA.campaigns.filter((c) => (c.subIds || []).length).map((c) => `<option value="${esc(c.subIds.join('/'))}">${esc(c.name)} · Sub ID ${esc(c.subIds.join('/'))}</option>`).join('');
   const sel = document.getElementById('campaignFilter');
   sel.innerHTML = '<option value="">Todas as campanhas</option>' + DATA.campaigns.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
   render();
@@ -155,8 +157,8 @@ document.getElementById('productForm').onsubmit = async (e) => {
   box.innerHTML = '<div class="card muted">Gerando link…</div>';
   const payload = {
     link: document.getElementById('pfLink').value.trim(),
-    subId1: '',
-    subId2: '',
+    subId1: (document.getElementById('pfExisting').value.split('/')[0] || ''),
+    subId2: (document.getElementById('pfExisting').value.split('/')[1] || ''),
     itemId: document.getElementById('pfItem').value.trim(),
   };
   try {

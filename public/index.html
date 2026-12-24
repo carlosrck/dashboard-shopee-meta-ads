@@ -6,7 +6,7 @@
 <title>AfiliadoDash · Shopee × Meta Ads</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=5">
+<link rel="stylesheet" href="/styles.css?v=6">
 </head>
 <body>
 <div id="login" class="login-wrap" hidden>
@@ -77,6 +77,8 @@
         <div class="panel-head"><h2>Cadastrar produto e gerar link</h2><span>cole o link da Shopee — o resto é automático</span></div>
         <form id="productForm" class="form-grid">
           <label>Link do produto ou de afiliado da Shopee<input id="pfLink" placeholder="https://s.shopee.com.br/... ou link do produto" required></label>
+          <label>Trocar link de uma campanha existente? (mantém gasto, comissão e ROAS desde o começo)
+            <select id="pfExisting"><option value="">Não — produto/campanha nova</option></select></label>
           <label>ID do item Shopee (opcional, pra comissão atual)<input id="pfItem" inputmode="numeric" placeholder="22094323212"></label>
           <button class="btn-primary" type="submit">Gerar link rastreável</button>
         </form>
@@ -91,6 +93,6 @@
     <footer id="foot"></footer>
   </main>
 </div>
-<script src="/app.js?v=5"></script>
+<script src="/app.js?v=6"></script>
 </body>
 </html>
