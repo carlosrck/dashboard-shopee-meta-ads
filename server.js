@@ -143,6 +143,11 @@ async function dailyPushCheck() {
 }
 if (require.main === module) {
   server.listen(PORT, () => console.log('Dashboard em http://localhost:' + PORT));
-  setInterval(dailyPushCheck, 30 * 60 * 1000);
+  setInterval(() => {
+    const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
+    const mins = now.getHours() * 60 + now.getMinutes();
+    // Janela da Shopee: confere a cada 2 min das 07h50 às 09h00; fora dela, a cada 30 min.
+    if ((mins >= 470 && mins <= 540) || mins % 30 === 0) dailyPushCheck();
+  }, 2 * 60 * 1000);
 }
 module.exports = server;
