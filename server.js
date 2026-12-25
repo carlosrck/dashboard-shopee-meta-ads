@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { getDashboard } = require('./lib/handler');
 const { fetchSpyAds } = require('./lib/spy');
-const { fetchTopOffers } = require('./lib/shopee');
+const { fetchTopOffers, fetchConversions } = require('./lib/shopee');
 const push = require('./lib/push');
 
 const PORT = process.env.PORT || 3000;
@@ -107,6 +107,12 @@ const server = http.createServer(async (req, res) => {
     const results = await push.notifyAll(title, body);
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ ok: true, subscriptions: push.subscriptions().length, results }));
+  }
+  if (url.pathname === '/api/sample') {
+    try { const end=Math.floor(Date.now()/1000); const nodes=await fetchConversions(end-30*86400,end,process.env);
+      const sample=nodes.slice(0,3).map(n=>({totalCommission:n.totalCommission,orders:(n.orders||[]).map(o=>({status:o.orderStatus,items:(o.items||[]).map(i=>({itemPrice:i.itemPrice,actualAmount:i.actualAmount,qty:i.qty,itemTotalCommission:i.itemTotalCommission}))}))}));
+      res.writeHead(200,{'Content-Type':'application/json'}); return res.end(JSON.stringify({count:nodes.length,sample})); }
+    catch(e){ res.writeHead(500,{'Content-Type':'application/json'}); return res.end(JSON.stringify({error:e.message})); }
   }
   if (url.pathname === '/api/spy') {
     try {
