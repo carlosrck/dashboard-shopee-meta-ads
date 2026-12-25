@@ -22,7 +22,7 @@ function rows() {
   return DATA.series.filter((s) => dates.has(s.date) && (!campaignId || s.campaignId === campaignId));
 }
 function totals() {
-  return rows().reduce((a, s) => ({ spend: a.spend + s.spend, commission: a.commission + s.commission, orders: a.orders + s.orders }), { spend: 0, commission: 0, orders: 0 });
+  return rows().reduce((a, s) => ({ spend: a.spend + s.spend, commission: a.commission + s.commission, orders: a.orders + s.orders, gmv: a.gmv + (s.gmv || 0) }), { spend: 0, commission: 0, orders: 0 });
 }
 
 function commissionAlerts() {
@@ -56,8 +56,9 @@ function render() {
     ['ROAS', roas === null ? '—' : roas.toFixed(2).replace('.', ','), 'retorno sobre o gasto', '#ee4d2d'],
     ['Gasto Meta Ads', brl(t.spend), 'investimento no período', '#2f7bff'],
     ['Comissão Shopee', brl(t.commission), t.orders + ' pedido(s) no período', '#ffb020'],
+    ['GMV (valor vendido)', brl(t.gmv || 0), 'total vendido no período', '#b07bff'],
     ['Lucro', brl(profit), 'ROI ' + roi, profit >= 0 ? '#2ee59d' : '#ff6b6b'],
-  ].map(([l, v, sub, accent], i) => `<div class="kpi" style="--accent:${accent}"><div class="label">${l}</div><div class="value ${i === 3 ? (profit >= 0 ? 'pos' : 'neg') : ''}">${v}</div><div class="sub">${sub}</div></div>`).join('');
+  ].map(([l, v, sub, accent], i) => `<div class="kpi" style="--accent:${accent}"><div class="label">${l}</div><div class="value ${i === 4 ? (profit >= 0 ? 'pos' : 'neg') : ''}">${v}</div><div class="sub">${sub}</div></div>`).join('');
 
   const camps = DATA.campaigns.filter((c) => !campaignId || c.id === campaignId);
   document.getElementById('commission').innerHTML = commissionAlerts() + camps.filter((c) => c.offer).map((c) => {
