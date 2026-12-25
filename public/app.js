@@ -22,7 +22,7 @@ function rows() {
   return DATA.series.filter((s) => dates.has(s.date) && (!campaignId || s.campaignId === campaignId));
 }
 function totals() {
-  return rows().reduce((a, s) => ({ spend: a.spend + s.spend, commission: a.commission + s.commission, orders: a.orders + s.orders, gmv: a.gmv + (s.gmv || 0) }), { spend: 0, commission: 0, orders: 0 });
+  return rows().reduce((a, s) => ({ spend: a.spend + s.spend, commission: a.commission + s.commission, orders: a.orders + s.orders, gmv: a.gmv + (s.gmv || 0) }), { spend: 0, commission: 0, orders: 0, gmv: 0 });
 }
 
 function commissionAlerts() {
