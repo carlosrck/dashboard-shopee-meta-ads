@@ -31,6 +31,7 @@
       <a class="active" href="#" data-view="overview">Visão geral</a>
       <a href="#" data-view="meta">Meta Ads</a>
       <a href="#" data-view="novo">Novo produto</a>
+      <a href="#" data-view="espiao">🕵️ Espião de achadinhos</a>
       <a href="#" data-view="overview" data-scroll="campanhas">Campanhas</a>
       <a href="#" data-view="overview" data-scroll="produtos">Produtos pendentes</a>
     </nav>
@@ -96,9 +97,19 @@
         <div id="registeredCampaigns"></div>
       </section>
     </div>
+    <div id="view-espiao" hidden>
+      <section class="panel">
+        <div class="panel-head"><h2>🕵️ Espião de achadinhos</h2><span>anúncios ativos que levam pra Shopee</span></div>
+        <form id="spyForm" class="form-grid">
+          <label>Buscar por palavra-chave<input id="spyQ" placeholder="Ex.: shopee, vestido, achadinhos"></label>
+          <button class="btn-primary" type="submit">Espionar anúncios</button>
+        </form>
+        <div id="spyResults" style="margin-top:14px"><p class="muted">Toque em Espionar pra ver os anúncios ativos agora.</p></div>
+      </section>
+    </div>
     <footer id="foot"></footer>
   </main>
 </div>
-<script src="/app.js?v=15"></script>
+<script src="/app.js?v=16"></script>
 </body>
 </html>
