@@ -173,9 +173,8 @@ document.querySelectorAll('.side-nav a').forEach((a) => a.onclick = (e) => {
   document.getElementById('view-overview').hidden = view !== 'overview';
   document.getElementById('view-meta').hidden = view !== 'meta';
   document.getElementById('view-novo').hidden = view !== 'novo';
-  document.getElementById('view-espiao').hidden = view !== 'espiao';
-  document.getElementById('presets').hidden = view === 'novo' || view === 'espiao';
-  document.querySelector('.topbar h1').textContent = view === 'meta' ? 'Meta Ads' : view === 'novo' ? 'Novo produto' : view === 'espiao' ? 'Espião de achadinhos' : 'Visão geral';
+  document.getElementById('presets').hidden = view === 'novo';
+  document.querySelector('.topbar h1').textContent = view === 'meta' ? 'Meta Ads' : view === 'novo' ? 'Novo produto' : 'Visão geral';
   if (a.dataset.scroll) document.getElementById(a.dataset.scroll).scrollIntoView({ behavior: 'smooth' });
 });
 document.getElementById('productForm').onsubmit = async (e) => {
@@ -218,33 +217,3 @@ async function setupPush() {
   } catch {}
 }
 
-document.getElementById('spyForm').onsubmit = async (e) => {
-  e.preventDefault();
-  const box = document.getElementById('spyResults');
-  box.innerHTML = '<p class="muted">Buscando anúncios ativos…</p>';
-  try {
-    const q = document.getElementById('spyQ').value.trim();
-    const res = await fetch('/api/spy?q=' + encodeURIComponent(q));
-    const data = await res.json();
-    let html = '';
-    if (data.warning) html += '<div class="warn">' + esc(data.warning) + '</div>';
-    if (data.ads && data.ads.length) {
-      html += '<h3>🔥 Anúncios escalados (mais tempo no ar primeiro)</h3>' + data.ads.map((a) => `<div class="card" style="margin-bottom:10px">
-      <strong>${esc(a.page)}</strong> ${a.scaled ? '<span class="badge">🔥 ESCALADO</span>' : ''}
-      <span class="muted">no ar há ${a.daysActive} dia(s) · desde ${esc((a.since || '').slice(0, 10).split('-').reverse().join('/'))} · ${esc((a.platforms || []).join(', '))}</span><br>
-      <span class="muted">👥 ${a.affiliates} página(s)/afiliado(s) anunciando produto parecido</span>
-      <p style="margin:6px 0">${esc(a.text)}</p>
-      ${a.title ? '<p class="muted" style="margin:2px 0">' + esc(a.title) + '</p>' : ''}
-      ${a.snapshot ? '<a href="' + esc(a.snapshot) + '" target="_blank" rel="noopener">Ver anúncio na biblioteca ↗</a>' : ''}
-    </div>`).join('');
-    } else if (!data.warning) html += '<p class="muted">Nenhum anúncio ativo encontrado pra essa busca.</p>';
-    if (data.offers && data.offers.length) {
-      html += '<h3>🏆 Mais vendidos / maior comissão na Shopee</h3>' + data.offers.map((o) => `<div class="card" style="margin-bottom:10px;display:flex;gap:12px;align-items:center">
-      ${o.imageUrl ? '<img src="' + esc(o.imageUrl) + '" style="width:56px;height:56px;object-fit:cover;border-radius:8px">' : ''}
-      <div><strong>${esc(o.productName || '')}</strong><br>
-      <span class="muted">${esc(o.shopName || '')} · ${brl(parseFloat(o.priceMin))} · comissão ${(parseFloat(o.commissionRate) * 100).toFixed(1).replace('.', ',')}% (${brl(parseFloat(o.commission))}/venda)</span></div>
-    </div>`).join('');
-    }
-    box.innerHTML = html;
-  } catch (err) { box.innerHTML = '<div class="warn">' + esc(err.message) + '</div>'; }
-};
