@@ -53,7 +53,7 @@ function render() {
     : 'Sem dados no período';
   const roi = t.spend > 0 ? (profit / t.spend * 100).toFixed(0).replace('-', '−') + '%' : '—';
   document.getElementById('kpis').innerHTML = [
-    ['ROAS', roas === null ? '—' : roas.toFixed(2).replace('.', ','), 'retorno sobre o gasto', '#ee4d2d'],
+    ['ROAS', roas === null ? '—' : roas.toFixed(2).replace('.', ','), 'retorno sobre o gasto', roas === null ? '#ee4d2d' : roas >= 1 ? '#2fbf71' : '#ff5c5c'],
     ['Gasto Meta Ads', brl(t.spend), 'investimento no período', '#2f7bff'],
     ['Comissão Shopee', brl(t.commission), t.orders + ' pedido(s) no período', '#ffb020'],
     ['GMV (valor vendido)', brl(t.gmv || 0), 'total vendido no período', '#b07bff'],
@@ -88,7 +88,7 @@ function render() {
     const p = sel.commission - sel.spend;
     return `<div class="card campaign" onclick="toggleCampaign('${c.id}')"><div><strong>${esc(c.name)}</strong> <span class="badge">ativa</span> ${c.subIdPending ? '<span class="muted">· Sub ID pendente</span>' : ''}
       <div class="muted">Sub ID ${esc((c.subIds || []).join('/') || '—')}</div></div>
-      <div class="metrics"><div><span>Gasto</span><strong>${brl(sel.spend)}</strong></div><div><span>Comissão</span><strong>${brl(sel.commission)}</strong></div><div><span>Lucro</span><strong class="${p >= 0 ? 'pos' : 'neg'}">${brl(p)}</strong></div><div><span>ROAS</span><strong>${sel.spend > 0 ? (sel.commission / sel.spend).toFixed(2).replace('.', ',') : '—'}</strong></div></div></div>`;
+      <div class="metrics"><div><span>Gasto</span><strong>${brl(sel.spend)}</strong></div><div><span>Comissão</span><strong>${brl(sel.commission)}</strong></div><div><span>Lucro</span><strong class="${p >= 0 ? 'pos' : 'neg'}">${brl(p)}</strong></div><div><span>ROAS</span><strong class="${sel.spend > 0 && sel.commission / sel.spend >= 1 ? 'pos' : 'neg'}">${sel.spend > 0 ? (sel.commission / sel.spend).toFixed(2).replace('.', ',') : '—'}</strong></div></div></div>`;
   }).join('') + (DATA.unassigned && DATA.unassigned.orders ? `<div class="card muted">Comissão sem campanha vinculada: ${brl(DATA.unassigned.commission)} (${DATA.unassigned.orders} pedidos)</div>` : '');
 
   const daySet = new Set(dates);
@@ -125,7 +125,7 @@ function renderMeta(dates) {
     <td><strong>${esc(m.name)}</strong></td>
     <td class="${m.status === 'ACTIVE' ? 'status-active' : 'status-paused'}">${m.status === 'ACTIVE' ? 'Ativa' : m.status === 'PAUSED' ? 'Pausada' : esc(m.status || '—')}</td>
     <td>${m.dailyBudget ? brl(m.dailyBudget) : '—'}</td><td>${brl(m.spend)}</td><td>${num(m.impressions)}</td><td>${num(m.clicks)}</td>
-    <td>${m.ctr.toFixed(2).replace('.', ',')}%</td><td>${brl(m.cpc)}</td><td>${brl(m.cpm)}</td><td>${m.roas === null ? '—' : m.roas.toFixed(2).replace('.', ',')}</td></tr>`).join('')
+    <td>${m.ctr.toFixed(2).replace('.', ',')}%</td><td>${brl(m.cpc)}</td><td>${brl(m.cpm)}</td><td class="${m.roas === null ? '' : m.roas >= 1 ? 'pos' : 'neg'}">${m.roas === null ? '—' : m.roas.toFixed(2).replace('.', ',')}</td></tr>`).join('')
     : '<tr><td colspan="10" class="muted">Nenhuma campanha com gasto no período.</td></tr>';
 }
 function toggleCampaign(id) { campaignId = campaignId === id ? '' : id; document.getElementById('campaignFilter').value = campaignId; render(); }
