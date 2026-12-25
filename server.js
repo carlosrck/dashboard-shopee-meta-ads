@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { getDashboard } = require('./lib/handler');
 const { fetchSpyAds } = require('./lib/spy');
-const { fetchTopOffers } = require('./lib/shopee');
+const { fetchTopOffers, fetchSchemaFields } = require('./lib/shopee');
 const push = require('./lib/push');
 
 const PORT = process.env.PORT || 3000;
@@ -107,6 +107,10 @@ const server = http.createServer(async (req, res) => {
     const results = await push.notifyAll(title, body);
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ ok: true, subscriptions: push.subscriptions().length, results }));
+  }
+  if (url.pathname === '/api/schema') {
+    try { const d = await fetchSchemaFields(process.env); res.writeHead(200, {'Content-Type':'application/json'}); return res.end(JSON.stringify(d)); }
+    catch (e) { res.writeHead(500, {'Content-Type':'application/json'}); return res.end(JSON.stringify({error:e.message})); }
   }
   if (url.pathname === '/api/spy') {
     try {
