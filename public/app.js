@@ -80,7 +80,7 @@ function render() {
   }).join('');
   document.querySelector('#daily tbody').innerHTML = days.map((d) => {
     const { spend, commission } = byDay[d]; const p = commission - spend;
-    return `<tr><td>${fmtDay(d)}</td><td>${brl(spend)}</td><td>${brl(commission)}</td><td class="${p >= 0 ? 'pos' : 'neg'}">${brl(p)}</td><td>${spend > 0 ? (commission / spend).toFixed(2).replace('.', ',') : '—'}</td></tr>`;
+    return `<tr><td>${fmtDay(d)}</td><td>${brl(spend)}</td><td>${brl(commission)}</td><td class="${p >= 0 ? 'pos' : 'neg'}">${brl(p)}</td><td class="${spend > 0 ? (commission / spend >= 1 ? 'pos' : 'neg') : ''}">${spend > 0 ? (commission / spend).toFixed(2).replace('.', ',') : '—'}</td></tr>`;
   }).join('');
 
   document.getElementById('campaigns').innerHTML = DATA.campaigns.map((c) => {
