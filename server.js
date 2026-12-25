@@ -4,6 +4,8 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { getDashboard } = require('./lib/handler');
+const { fetchSpyAds } = require('./lib/spy');
+const { fetchTopOffers } = require('./lib/shopee');
 const push = require('./lib/push');
 
 const PORT = process.env.PORT || 3000;
@@ -105,6 +107,21 @@ const server = http.createServer(async (req, res) => {
     const results = await push.notifyAll(title, body);
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ ok: true, subscriptions: push.subscriptions().length, results }));
+  }
+  if (url.pathname === '/api/spy') {
+    try {
+      const q = url.searchParams.get('q') || '';
+      const [spy, offers] = await Promise.all([
+        fetchSpyAds(q, process.env),
+        fetchTopOffers(q && q.toLowerCase() !== 'shopee' ? q : '', process.env).catch(() => []),
+      ]);
+      const data = { ...spy, offers };
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify(data));
+    } catch (e) {
+      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+      return res.end(JSON.stringify({ ads: [], warning: e.message }));
+    }
   }
   if (url.pathname === '/api/dashboard') {
     try {
