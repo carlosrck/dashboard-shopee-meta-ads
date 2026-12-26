@@ -61,7 +61,7 @@ function render() {
     ['Lucro', brl(profit), 'ROI ' + roi, profit >= 0 ? '#2ee59d' : '#ff6b6b'],
   ].map(([l, v, sub, accent], i) => `<div class="kpi" style="--accent:${accent}"><div class="label">${l}</div><div class="value ${i === 4 ? (profit >= 0 ? 'pos' : 'neg') : ''}">${v}</div><div class="sub">${sub}</div></div>`).join('');
 
-  const camps = DATA.campaigns.filter((c) => !campaignId || c.id === campaignId);
+  const camps = campaignId ? DATA.campaigns.filter((c) => c.id === campaignId) : [];
   document.getElementById('commission').innerHTML = commissionAlerts() + camps.filter((c) => c.offer).map((c) => {
     const o = c.offer;
     const rate = parseFloat(o.commissionRate) * 100;
