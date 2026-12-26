@@ -173,7 +173,7 @@ document.querySelectorAll('.side-nav a').forEach((a) => a.onclick = (e) => {
   document.querySelectorAll('.side-nav a').forEach((x) => x.classList.toggle('active', x === a));
   const view = a.dataset.view || 'overview';
   document.getElementById('view-overview').hidden = view !== 'overview';
-  document.getElementById('view-meta').hidden = view !== 'meta';
+  document.getElementById('view-meta').hidden = view !== 'meta'; document.getElementById('metaToday').hidden = view !== 'meta'; if (view !== 'meta' && metaTodayOnly) { metaTodayOnly = false; document.getElementById('metaToday').classList.remove('active'); }
   document.getElementById('view-novo').hidden = view !== 'novo';
   document.getElementById('presets').hidden = view === 'novo';
   document.querySelector('.topbar h1').textContent = view === 'meta' ? 'Meta Ads' : view === 'novo' ? 'Novo produto' : 'Visão geral';
