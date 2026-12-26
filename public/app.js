@@ -113,7 +113,7 @@ function renderMeta(dates) {
     const camp = DATA.campaigns.find((c) => c.metaCampaignId === m.id || c.name === m.name);
     const commission = camp ? DATA.series.filter((x) => x.campaignId === camp.id && daySet.has(x.date)).reduce((a, x) => a + x.commission, 0) : 0;
     return { ...m, spend, impressions, clicks, commission, roas: spend > 0 && commission > 0 ? commission / spend : null, ctr: impressions ? clicks / impressions * 100 : 0, cpc: clicks ? spend / clicks : 0, cpm: impressions ? spend / impressions * 1000 : 0 };
-  }).filter((m) => m.spend > 0 || m.impressions > 0);
+  }).filter((m) => (m.spend > 0 || m.impressions > 0) && (!campaignId || (DATA.campaigns.find((c) => c.id === campaignId) || {}).metaCampaignId === m.id || (DATA.campaigns.find((c) => c.id === campaignId) || {}).name === m.name));
   const tot = list.reduce((a, m) => ({ spend: a.spend + m.spend, impressions: a.impressions + m.impressions, clicks: a.clicks + m.clicks }), { spend: 0, impressions: 0, clicks: 0 });
   const num = (v) => Math.round(v).toLocaleString('pt-BR');
   document.getElementById('metaKpis').innerHTML = [
