@@ -3,6 +3,7 @@ let DATA = null;
 let preset = 'last';
 let dateFrom = '', dateTo = '';
 let campaignId = '';
+let metaTodayOnly = false;
 let alertsHtml = null;
 
 const brl = (v) => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
@@ -97,7 +98,7 @@ function render() {
     `<div class="card product">${p.image ? `<img class="thumb" src="${esc(p.image)}" alt="" loading="lazy">` : '<div class="thumb thumb-empty">🛍️</div>'}<div><strong>${esc(p.name)}</strong><div class="muted">${fmtDay(p.date)} · ${esc(p.shopName)} · ${p.orders} pedido(s)</div></div><div class="amount">${brl(p.commission)}</div></div>`
   ).join('') : '<div class="card muted">Nenhum produto pendente no período selecionado.</div>';
 
-  renderMeta(dates);
+  renderMeta(metaTodayOnly ? [new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })] : dates);
   document.getElementById('registeredCampaigns').innerHTML = DATA.campaigns.map((c) =>
     `<div class="card"><strong>${esc(c.name)}</strong><div class="muted">Sub ID ${esc((c.subIds || []).join('/') || '—')}${c.advertisedItemId ? ' · item ' + esc(c.advertisedItemId) : ''}</div></div>`).join('');
   document.getElementById('foot').textContent = 'Atualizado em ' + new Date(DATA.generatedAt).toLocaleString('pt-BR') +
@@ -218,3 +219,5 @@ async function setupPush() {
   } catch {}
 }
 
+
+document.addEventListener('click', (e) => { if (e.target.id === 'metaToday') { metaTodayOnly = !metaTodayOnly; e.target.classList.toggle('active', metaTodayOnly); render(); } });
