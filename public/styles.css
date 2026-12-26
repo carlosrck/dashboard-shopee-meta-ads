@@ -133,3 +133,5 @@ footer{color:var(--muted);font-size:12px;padding:16px 2px 28px}
 
 .keep{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);cursor:pointer;margin:4px 0}
 .keep input{width:18px;height:18px;accent-color:var(--accent,#ee4d2d)}
+
+select option{background:#0d1526;color:#e8eefc}

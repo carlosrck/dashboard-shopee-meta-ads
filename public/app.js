@@ -86,7 +86,7 @@ function render() {
   document.getElementById('campaigns').innerHTML = DATA.campaigns.map((c) => {
     const sel = rows().filter((s) => s.campaignId === c.id).reduce((a, s) => ({ spend: a.spend + s.spend, commission: a.commission + s.commission }), { spend: 0, commission: 0 });
     const p = sel.commission - sel.spend;
-    return `<div class="card campaign" onclick="toggleCampaign('${c.id}')"><div><strong>${esc(c.name)}</strong> <span class="badge">ativa</span> ${c.subIdPending ? '<span class="muted">· Sub ID pendente</span>' : ''}
+    return `<div class="card campaign" onclick="toggleCampaign('${c.id}')"><div><strong>${esc(c.name)}</strong> <span class="badge">${c.status === 'ACTIVE' ? 'ativa' : c.status ? 'desativada' : '—'}</span> ${c.subIdPending ? '<span class="muted">· Sub ID pendente</span>' : ''}
       <div class="muted">Sub ID ${esc((c.subIds || []).join('/') || '—')}</div></div>
       <div class="metrics"><div><span>Gasto</span><strong>${brl(sel.spend)}</strong></div><div><span>Comissão</span><strong>${brl(sel.commission)}</strong></div><div><span>Lucro</span><strong class="${p >= 0 ? 'pos' : 'neg'}">${brl(p)}</strong></div><div><span>ROAS</span><strong class="${sel.spend > 0 && sel.commission / sel.spend >= 1 ? 'pos' : 'neg'}">${sel.spend > 0 ? (sel.commission / sel.spend).toFixed(2).replace('.', ',') : '—'}</strong></div></div></div>`;
   }).join('') + (DATA.unassigned && DATA.unassigned.orders ? `<div class="card muted">Comissão sem campanha vinculada: ${brl(DATA.unassigned.commission)} (${DATA.unassigned.orders} pedidos)</div>` : '');
