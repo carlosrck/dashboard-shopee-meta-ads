@@ -135,3 +135,7 @@ footer{color:var(--muted);font-size:12px;padding:16px 2px 28px}
 .keep input{width:18px;height:18px;accent-color:var(--accent,#ee4d2d)}
 
 select option{background:#0d1526;color:#e8eefc}
+
+.affiliate-link{display:flex;gap:8px;align-items:center;margin-top:8px}
+.affiliate-link code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:12px;color:var(--green);background:rgba(46,229,157,.07);border:1px solid rgba(46,229,157,.25);border-radius:10px;padding:9px 10px}
+.affiliate-link .copy-link{flex:none;padding:9px 12px;font-size:13px}
