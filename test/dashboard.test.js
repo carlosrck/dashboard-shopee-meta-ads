@@ -55,3 +55,24 @@ test('link rastreável salvo aparece na campanha do Meta com o mesmo Sub ID', ()
   assert.equal(alf.affiliateLink, 'https://s.shopee.com.br/1W1qVCukG7?utm_content=dashmy4gxeaf-instagram---');
   assert.equal(affiliateLink({ subIds: ['a', 'instagram'], adLink: 'https://s.shopee.com.br/x' }), 'https://s.shopee.com.br/x?utm_content=a-instagram---');
 });
+
+test('campanhas ativas primeiro, desativadas depois, ordem estável', () => {
+  const d = buildDashboard({
+    config: { campaigns: [] },
+    metaRows: [
+      { campaign_id: '1', campaign_name: 'Saia shorts — Cópia', spend: '0', date_start: '2026-12-26' },
+      { campaign_id: '2', campaign_name: 'SHORTS MOLETON', spend: '1.11', date_start: '2026-12-26' },
+      { campaign_id: '3', campaign_name: 'Shorts alfaiataria', spend: '3.69', date_start: '2026-12-26' },
+      { campaign_id: '4', campaign_name: 'Outra ativa', spend: '0.50', date_start: '2026-12-26' },
+    ],
+    budgets: {
+      1: { name: 'Saia shorts — Cópia', status: 'PAUSED' },
+      2: { name: 'SHORTS MOLETON', status: 'PAUSED' },
+      3: { name: 'Shorts alfaiataria', status: 'ACTIVE' },
+      4: { name: 'Outra ativa', status: 'ACTIVE' },
+    },
+    conversions: [],
+  });
+  assert.deepEqual(d.campaigns.map((c) => c.name), ['Shorts alfaiataria', 'Outra ativa', 'Saia shorts — Cópia', 'SHORTS MOLETON']);
+  assert.deepEqual(d.metaCampaigns.map((c) => c.name), ['Shorts alfaiataria', 'Outra ativa', 'SHORTS MOLETON', 'Saia shorts — Cópia']);
+});
