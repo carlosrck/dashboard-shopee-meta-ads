@@ -26,6 +26,12 @@ function totals() {
   return rows().reduce((a, s) => ({ spend: a.spend + s.spend, commission: a.commission + s.commission, orders: a.orders + s.orders, gmv: a.gmv + (s.gmv || 0) }), { spend: 0, commission: 0, orders: 0, gmv: 0 });
 }
 
+function campaignLink(c) { return c.affiliateLink || c.link || c.adLink || ''; }
+function linkRow(c) {
+  const link = campaignLink(c);
+  if (!link) return '<div class="muted">Link de afiliado: ainda não identificado</div>';
+  return `<div class="affiliate-link"><code>${esc(link)}</code><button class="btn-ghost copy-link" type="button" data-copy="${esc(link)}">Copiar link</button></div>`;
+}
 function commissionAlerts() {
   if (alertsHtml !== null) return alertsHtml;
   let saved = {};
@@ -62,12 +68,13 @@ function render() {
   ].map(([l, v, sub, accent], i) => `<div class="kpi" style="--accent:${accent}"><div class="label">${l}</div><div class="value ${i === 4 ? (profit >= 0 ? 'pos' : 'neg') : ''}">${v}</div><div class="sub">${sub}</div></div>`).join('');
 
   const camps = campaignId ? DATA.campaigns.filter((c) => c.id === campaignId) : [];
-  document.getElementById('commission').innerHTML = commissionAlerts() + camps.filter((c) => c.offer).map((c) => {
+  document.getElementById('commission').innerHTML = commissionAlerts() + camps.filter((c) => c.offer || campaignLink(c)).map((c) => {
     const o = c.offer;
-    const rate = parseFloat(o.commissionRate) * 100;
+    const rate = o ? parseFloat(o.commissionRate) * 100 : null;
     return `<div class="card"><div class="muted">Comissão atual do produto anunciado · ${esc(c.name)} · Sub ID ${esc((c.subIds || []).join('/'))}</div>
-      <div class="big">${rate.toFixed(1).replace('.', ',')}% <span class="muted">${brl(parseFloat(o.commission))} por venda · preço ${brl(parseFloat(o.priceMin))}</span></div>
-      <div class="muted">${o.imageUrl ? `<img class="thumb" src="${esc(o.imageUrl)}" alt="" loading="lazy"> ` : ''}${esc(o.productName || '')}</div></div>`;
+      ${o ? `<div class="big">${rate.toFixed(1).replace('.', ',')}% <span class="muted">${brl(parseFloat(o.commission))} por venda · preço ${brl(parseFloat(o.priceMin))}</span></div>
+      <div class="muted">${o.imageUrl ? `<img class="thumb" src="${esc(o.imageUrl)}" alt="" loading="lazy"> ` : ''}${esc(o.productName || '')}</div>` : ''}
+      <div class="muted" style="margin-top:10px">Link rastreável de afiliado</div>${linkRow(c)}</div>`;
   }).join('');
 
   const byDay = {};
@@ -88,7 +95,7 @@ function render() {
     const sel = rows().filter((s) => s.campaignId === c.id).reduce((a, s) => ({ spend: a.spend + s.spend, commission: a.commission + s.commission }), { spend: 0, commission: 0 });
     const p = sel.commission - sel.spend;
     return `<div class="card campaign" onclick="toggleCampaign('${c.id}')"><div><strong>${esc(c.name)}</strong> <span class="badge">${c.status === 'ACTIVE' ? 'ativa' : c.status ? 'desativada' : '—'}</span> ${c.subIdPending ? '<span class="muted">· Sub ID pendente</span>' : ''}
-      <div class="muted">Sub ID ${esc((c.subIds || []).join('/') || '—')}</div></div>
+      <div class="muted">Sub ID ${esc((c.subIds || []).join('/') || '—')}</div>${linkRow(c)}</div>
       <div class="metrics"><div><span>Gasto</span><strong>${brl(sel.spend)}</strong></div><div><span>Comissão</span><strong>${brl(sel.commission)}</strong></div><div><span>Lucro</span><strong class="${p >= 0 ? 'pos' : 'neg'}">${brl(p)}</strong></div><div><span>ROAS</span><strong class="${sel.spend > 0 && sel.commission / sel.spend >= 1 ? 'pos' : 'neg'}">${sel.spend > 0 ? (sel.commission / sel.spend).toFixed(2).replace('.', ',') : '—'}</strong></div></div></div>`;
   }).join('') + (DATA.unassigned && DATA.unassigned.orders ? `<div class="card muted">Comissão sem campanha vinculada: ${brl(DATA.unassigned.commission)} (${DATA.unassigned.orders} pedidos)</div>` : '');
 
@@ -100,7 +107,7 @@ function render() {
 
   renderMeta(metaTodayOnly ? [new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })] : dates);
   document.getElementById('registeredCampaigns').innerHTML = DATA.campaigns.map((c) =>
-    `<div class="card"><strong>${esc(c.name)}</strong><div class="muted">Sub ID ${esc((c.subIds || []).join('/') || '—')}${c.advertisedItemId ? ' · item ' + esc(c.advertisedItemId) : ''}</div></div>`).join('');
+    `<div class="card"><strong>${esc(c.name)}</strong><div class="muted">Sub ID ${esc((c.subIds || []).join('/') || '—')}${c.advertisedItemId ? ' · item ' + esc(c.advertisedItemId) : ''}</div>${linkRow(c)}</div>`).join('');
   document.getElementById('foot').textContent = 'Atualizado em ' + new Date(DATA.generatedAt).toLocaleString('pt-BR') +
     (DATA.warnings && DATA.warnings.length ? ' · Avisos: ' + DATA.warnings.join(' | ') : '');
 }
@@ -220,4 +227,14 @@ async function setupPush() {
 }
 
 
-document.addEventListener('click', (e) => { if (e.target.id === 'metaToday') { metaTodayOnly = !metaTodayOnly; e.target.classList.toggle('active', metaTodayOnly); render(); } });
+document.addEventListener('click', async (e) => {
+  const copyBtn = e.target.closest('[data-copy]');
+  if (copyBtn) {
+    e.preventDefault(); e.stopPropagation();
+    try { await navigator.clipboard.writeText(copyBtn.dataset.copy); copyBtn.textContent = 'Copiado!'; }
+    catch { copyBtn.textContent = 'Selecione e copie'; }
+    setTimeout(() => { copyBtn.textContent = 'Copiar link'; }, 2000);
+    return;
+  }
+  if (e.target.id === 'metaToday') { metaTodayOnly = !metaTodayOnly; e.target.classList.toggle('active', metaTodayOnly); render(); }
+});
