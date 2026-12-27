@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const crypto = require('crypto');
 const { sign } = require('../lib/shopee');
-const { buildDashboard, matchesCampaign } = require('../lib/aggregate');
+const { buildDashboard, matchesCampaign, affiliateLink } = require('../lib/aggregate');
 const { getDashboard, missingKeys } = require('../lib/handler');
 
 test('assinatura Shopee SHA256(AppId+Timestamp+Payload+Secret)', () => {
@@ -38,4 +38,20 @@ test('sem chaves: modo demonstração rotulado', async () => {
   assert.equal(d.mode, 'demo');
   assert.ok(d.campaigns.length >= 1);
   assert.ok(d.lastCompleteDay);
+});
+
+test('link rastreável salvo aparece na campanha do Meta com o mesmo Sub ID', () => {
+  const d = buildDashboard({
+    config: { campaigns: [
+      { name: 'Saia shorts — Cópia', subIds: ['shortssais2', 'instagram'], link: 'https://s.shopee.com.br/3qPeD2XSmz' },
+      { name: 'Shorts alfaiataria', subIds: ['dashmy4gxeaf', 'instagram'], advertisedItemId: 58256679669, link: 'https://s.shopee.com.br/1W1qVCukG7' },
+    ] },
+    metaRows: [{ campaign_id: '9', campaign_name: 'Shorts alfaiataria', spend: '1.68', date_start: '2026-12-26' }],
+    budgets: { 9: { name: 'Shorts alfaiataria', status: 'ACTIVE' } },
+    adLinks: { 9: { subs: ['dashmy4gxeaf', 'instagram'], link: 'https://s.shopee.com.br/1W1qVCukG7?utm_content=dashmy4gxeaf-instagram---' } },
+    conversions: [],
+  });
+  const alf = d.campaigns.find((c) => c.name === 'Shorts alfaiataria');
+  assert.equal(alf.affiliateLink, 'https://s.shopee.com.br/1W1qVCukG7?utm_content=dashmy4gxeaf-instagram---');
+  assert.equal(affiliateLink({ subIds: ['a', 'instagram'], adLink: 'https://s.shopee.com.br/x' }), 'https://s.shopee.com.br/x?utm_content=a-instagram---');
 });
