@@ -76,3 +76,36 @@ test('campanhas ativas primeiro, desativadas depois, ordem estável', () => {
   assert.deepEqual(d.campaigns.map((c) => c.name), ['Shorts alfaiataria', 'Outra ativa', 'Saia shorts — Cópia', 'SHORTS MOLETON']);
   assert.deepEqual(d.metaCampaigns.map((c) => c.name), ['Shorts alfaiataria', 'Outra ativa', 'SHORTS MOLETON', 'Saia shorts — Cópia']);
 });
+
+test('comissão sem Sub ID fica separada, fora da saia, dentro do total do dia', () => {
+  // Caso real 27/12/2026: Short Alfaiataria Plus Size, R$ 2,81, Sub id vazio.
+  const t = Math.floor(new Date('2026-12-27T18:58:29-03:00').getTime() / 1000);
+  const d = buildDashboard({
+    config: { campaigns: [
+      { name: 'Saia shorts — Cópia', subIds: ['shortssais2', 'instagram'] },
+      { name: 'Shorts alfaiataria', subIds: ['dashmy4gxeaf', 'instagram'] },
+    ] },
+    metaRows: [
+      { campaign_id: '1', campaign_name: 'Saia shorts — Cópia', spend: '0', date_start: '2026-12-27' },
+      { campaign_id: '2', campaign_name: 'Shorts alfaiataria', spend: '5.36', date_start: '2026-12-27' },
+    ],
+    budgets: { 1: { name: 'Saia shorts — Cópia', status: 'PAUSED' }, 2: { name: 'Shorts alfaiataria', status: 'ACTIVE' } },
+    conversions: [
+      { purchaseTime: t, totalCommission: '2.81', utmContent: '', orders: [{ orderStatus: 'PENDING', items: [{ itemId: 7, itemName: 'Short Alfaiataria Plus Size', itemPrice: '44.67', actualAmount: '44.67', itemTotalCommission: '2.81', qty: 1 }] }] },
+      { purchaseTime: t, totalCommission: '10.00', utmContent: 'fatxyz123', orders: [{ orderStatus: 'PENDING', items: [{ itemId: 8, itemName: 'Antigo', itemTotalCommission: '10.00', qty: 1 }] }] },
+      { purchaseTime: t, totalCommission: '8.90', utmContent: 'dashmy4gxeaf-instagram---', orders: [{ orderStatus: 'PENDING', items: [{ itemId: 9, itemName: 'Alfaiataria', itemTotalCommission: '8.90', qty: 1 }] }] },
+    ],
+  });
+  const saia = d.campaigns.find((c) => c.name === 'Saia shorts — Cópia');
+  const alf = d.campaigns.find((c) => c.name === 'Shorts alfaiataria');
+  assert.equal(saia.commission, 10); // só o fat... antigo; os R$ 2,81 NÃO caem nela
+  assert.equal(alf.commission, 8.9);
+  assert.equal(d.noSubId.commission, 2.81);
+  assert.equal(d.noSubId.orders, 1);
+  const dia = d.series.filter((s) => s.date === '2026-12-27');
+  assert.equal(dia.reduce((a, s) => a + s.commission, 0).toFixed(2), '21.71'); // total do dia preservado
+  const semSub = dia.find((s) => s.campaignId === 'sem-sub-id');
+  assert.ok(semSub && semSub.commission === 2.81 && semSub.gmv === 44.67);
+  const pend = d.pendingProducts.find((p) => p.itemId === 7);
+  assert.ok(pend.noSubId && pend.campaignId === 'sem-sub-id');
+});
