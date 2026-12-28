@@ -7,6 +7,7 @@ const { getDashboard } = require('./lib/handler');
 const { fetchSpyAds } = require('./lib/spy');
 const { fetchTopOffers } = require('./lib/shopee');
 const push = require('./lib/push');
+const { utmContent: buildUtmContent } = require('./lib/subid');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
@@ -53,7 +54,7 @@ const server = http.createServer(async (req, res) => {
         const s1 = clean(subId1) || ('dash' + Date.now().toString(36)); const s2 = clean(subId2) || 'instagram';
         if (!link) throw new Error('Cole o link da Shopee');
         const u = new URL(link);
-        u.searchParams.set('utm_content', [s1, s2].filter(Boolean).join('-') + '---');
+        u.searchParams.set('utm_content', buildUtmContent([s1, s2]));
         const generated = u.toString();
         const file = path.join(__dirname, 'data', 'campaigns.json');
         let store = { campaigns: [] };
