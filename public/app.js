@@ -25,6 +25,13 @@ function rows() {
 function totals() {
   return rows().reduce((a, s) => ({ spend: a.spend + s.spend, commission: a.commission + s.commission, orders: a.orders + s.orders, gmv: a.gmv + (s.gmv || 0) }), { spend: 0, commission: 0, orders: 0, gmv: 0 });
 }
+// Comissão sem Sub ID no período (Shopee não marcou): entra no total do dia,
+// mas não é de nenhuma campanha — sinalizar em vez de atribuir em silêncio.
+function noSubIdTotals() {
+  const dates = new Set(selectedDates());
+  return DATA.series.filter((s) => s.campaignId === 'sem-sub-id' && dates.has(s.date))
+    .reduce((a, s) => ({ commission: a.commission + s.commission, orders: a.orders + s.orders }), { commission: 0, orders: 0 });
+}
 
 function campaignLink(c) { return c.affiliateLink || c.link || c.adLink || ''; }
 function linkRow(c) {
@@ -63,7 +70,7 @@ function render() {
   document.getElementById('kpis').innerHTML = [
     ['ROAS', roas === null ? '—' : roas.toFixed(2).replace('.', ','), 'retorno sobre o gasto', roas === null ? '#ee4d2d' : roas >= 1 ? '#2fbf71' : '#ff5c5c'],
     ['Gasto Meta Ads', brl(t.spend), 'investimento no período', '#2f7bff'],
-    ['Comissão Shopee', brl(t.commission), t.orders + ' pedido(s) no período', '#ffb020'],
+    ['Comissão Shopee', brl(t.commission), t.orders + ' pedido(s) no período' + (!campaignId && noSubIdTotals().orders ? ' · ' + brl(noSubIdTotals().commission) + ' sem Sub ID' : ''), '#ffb020'],
     ['GMV (valor vendido)', brl(t.gmv || 0), 'total vendido no período', '#b07bff'],
     ['Lucro', brl(profit), 'ROI ' + roi, profit >= 0 ? '#2ee59d' : '#ff6b6b'],
   ].map(([l, v, sub, accent], i) => `<div class="kpi" style="--accent:${accent}"><div class="label">${l}</div><div class="value ${i === 4 ? (profit >= 0 ? 'pos' : 'neg') : ''}">${v}</div><div class="sub">${sub}</div></div>`).join('');
@@ -98,12 +105,13 @@ function render() {
     return `<div class="card campaign" onclick="toggleCampaign('${c.id}')"><div><strong>${esc(c.name)}</strong> <span class="badge">${c.status === 'ACTIVE' ? 'ativa' : c.status ? 'desativada' : '—'}</span> ${c.subIdPending ? '<span class="muted">· Sub ID pendente</span>' : ''}
       <div class="muted">Sub ID ${esc((c.subIds || []).join('/') || '—')}</div>${linkRow(c)}</div>
       <div class="metrics"><div><span>Gasto</span><strong>${brl(sel.spend)}</strong></div><div><span>Comissão</span><strong>${brl(sel.commission)}</strong></div><div><span>Lucro</span><strong class="${p >= 0 ? 'pos' : 'neg'}">${brl(p)}</strong></div><div><span>ROAS</span><strong class="${sel.spend > 0 && sel.commission / sel.spend >= 1 ? 'pos' : 'neg'}">${sel.spend > 0 ? (sel.commission / sel.spend).toFixed(2).replace('.', ',') : '—'}</strong></div></div></div>`;
-  }).join('') + (DATA.unassigned && DATA.unassigned.orders ? `<div class="card muted">Comissão sem campanha vinculada: ${brl(DATA.unassigned.commission)} (${DATA.unassigned.orders} pedidos)</div>` : '');
+  }).join('') + (!campaignId && noSubIdTotals().orders ? `<div class="card"><strong>⚠️ Sem Sub ID — origem não identificada</strong> <span class="badge">não atribuída</span><div class="muted">A Shopee não marcou o Sub ID nessa(s) venda(s), então ela não entra em nenhuma campanha acima — pode ser de um anúncio em teste. Confira clique/pedido no Portal do Afiliado antes de julgar o teste.</div><div class="metrics"><div><span>Comissão</span><strong>${brl(noSubIdTotals().commission)}</strong></div><div><span>Pedidos</span><strong>${noSubIdTotals().orders}</strong></div></div></div>` : '')
+    + (DATA.unassigned && DATA.unassigned.orders ? `<div class="card muted">Comissão sem campanha vinculada: ${brl(DATA.unassigned.commission)} (${DATA.unassigned.orders} pedidos)</div>` : '');
 
   const daySet = new Set(dates);
   const products = DATA.pendingProducts.filter((p) => daySet.has(p.date) && (!campaignId || p.campaignId === campaignId));
   document.getElementById('products').innerHTML = products.length ? products.map((p) =>
-    `<div class="card product">${p.image ? `<img class="thumb" src="${esc(p.image)}" alt="" loading="lazy">` : '<div class="thumb thumb-empty">🛍️</div>'}<div><strong>${esc(p.name)}</strong><div class="muted">${fmtDay(p.date)} · ${esc(p.shopName)} · ${p.orders} pedido(s)</div></div><div class="amount">${brl(p.commission)}</div></div>`
+    `<div class="card product">${p.image ? `<img class="thumb" src="${esc(p.image)}" alt="" loading="lazy">` : '<div class="thumb thumb-empty">🛍️</div>'}<div><strong>${esc(p.name)}</strong>${p.noSubId || p.campaignId === 'sem-sub-id' ? ' <span class="badge">⚠️ sem Sub ID</span>' : ''}<div class="muted">${fmtDay(p.date)} · ${esc(p.shopName)} · ${p.orders} pedido(s)</div></div><div class="amount">${brl(p.commission)}</div></div>`
   ).join('') : '<div class="card muted">Nenhum produto pendente no período selecionado.</div>';
 
   renderMeta(metaTodayOnly ? [new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })] : dates);
