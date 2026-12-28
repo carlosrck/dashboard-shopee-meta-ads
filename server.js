@@ -100,9 +100,10 @@ const server = http.createServer(async (req, res) => {
       const spend = rows.reduce((a, x) => a + x.spend, 0);
       const commission = rows.reduce((a, x) => a + x.commission, 0);
       const profit = commission - spend;
+      const semSub = rows.filter((x) => x.campaignId === 'sem-sub-id').reduce((a, x) => a + x.commission, 0);
       const brl = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
       title = profit >= 0 ? '🎉 Dia de lucro!' : '💪 Dia difícil, amanhã a gente recupera';
-      body = `${day.split('-').reverse().join('/')}: gasto ${brl(spend)} · comissão ${brl(commission)} · ${profit >= 0 ? 'lucro' : 'prejuízo'} ${brl(Math.abs(profit))} · ROAS ${spend > 0 ? (commission / spend).toFixed(2).replace('.', ',') : '—'}`;
+      body = `${day.split('-').reverse().join('/')}: gasto ${brl(spend)} · comissão ${brl(commission)} · ${profit >= 0 ? 'lucro' : 'prejuízo'} ${brl(Math.abs(profit))} · ROAS ${spend > 0 ? (commission / spend).toFixed(2).replace('.', ',') : '—'}${semSub > 0 ? ' · ⚠️ ' + brl(semSub) + ' sem Sub ID (não atribuída)' : ''}`;
     } catch {}
     const results = await push.notifyAll(title, body);
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -152,8 +153,9 @@ async function dailyPushCheck() {
     if (!spend && !commission) return;
     const profit = commission - spend;
     const brl = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
+    const semSub = rows.filter((x) => x.campaignId === 'sem-sub-id').reduce((a, x) => a + x.commission, 0);
     const title = profit > 1 ? '🎉 Dia de lucro!' : profit < -1 ? '💪 Dia difícil, amanhã a gente recupera' : '🤝 Dia no empate';
-    const body = `${day.split('-').reverse().join('/')}: gasto ${brl(spend)} · comissão ${brl(commission)} · ${profit >= 0 ? 'lucro' : 'prejuízo'} ${brl(Math.abs(profit))} · ROAS ${spend > 0 ? (commission / spend).toFixed(2).replace('.', ',') : '—'}`;
+    const body = `${day.split('-').reverse().join('/')}: gasto ${brl(spend)} · comissão ${brl(commission)} · ${profit >= 0 ? 'lucro' : 'prejuízo'} ${brl(Math.abs(profit))} · ROAS ${spend > 0 ? (commission / spend).toFixed(2).replace('.', ',') : '—'}${semSub > 0 ? ' · ⚠️ ' + brl(semSub) + ' sem Sub ID (não atribuída)' : ''}`;
     const results = await push.notifyAll(title, body);
     if (results.some((r) => r === 201)) lastNotifiedDay = day;
   } catch {}
