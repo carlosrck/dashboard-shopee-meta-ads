@@ -33,10 +33,10 @@ function noSubIdTotals() {
     .reduce((a, s) => ({ commission: a.commission + s.commission, orders: a.orders + s.orders }), { commission: 0, orders: 0 });
 }
 
-function campaignLink(c) { return c.affiliateLink || c.link || c.adLink || ''; }
+function campaignLink(c) { return c.affiliateLink || ''; } // só link gerado pela API Shopee; link antigo com utm colado não marca Sub ID
 function linkRow(c) {
   const link = campaignLink(c);
-  if (!link) return '<div class="muted">Link de afiliado: ainda não identificado</div>';
+  if (!link) return `<div class="muted">⚠️ ${esc(c.linkError || 'Link de afiliado: ainda não identificado')}</div>`;
   return `<div class="affiliate-link"><code>${esc(link)}</code><button class="btn-ghost copy-link" type="button" data-copy="${esc(link)}">Copiar link</button></div>`;
 }
 function commissionAlerts() {
