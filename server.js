@@ -5,9 +5,9 @@ const fs = require('fs');
 const path = require('path');
 const { getDashboard } = require('./lib/handler');
 const { fetchSpyAds } = require('./lib/spy');
-const { fetchTopOffers } = require('./lib/shopee');
+const { fetchTopOffers, generateShortLink, resolveOriginUrl } = require('./lib/shopee');
 const push = require('./lib/push');
-const { utmContent: buildUtmContent } = require('./lib/subid');
+const { subIdList } = require('./lib/subid');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
@@ -47,27 +47,30 @@ const server = http.createServer(async (req, res) => {
     if (!authorized(req)) { res.writeHead(401, { 'Content-Type': 'application/json' }); return res.end('{"error":"login"}'); }
     let body = '';
     req.on('data', (c) => { body += c; if (body.length > 20000) req.destroy(); });
-    req.on('end', () => {
+    req.on('end', async () => {
       try {
         const { link, name, subId1, subId2, itemId } = JSON.parse(body);
         const clean = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
         const s1 = clean(subId1) || ('dash' + Date.now().toString(36)); const s2 = clean(subId2) || 'instagram';
         if (!link) throw new Error('Cole o link da Shopee');
-        const u = new URL(link);
-        u.searchParams.set('utm_content', buildUtmContent([s1, s2]));
-        const generated = u.toString();
+        // Link rastreável nasce na API da Shopee (generateShortLink), com os
+        // 5 Sub IDs embutidos. Colar utm_content em link curto não marca.
+        const resolved = await resolveOriginUrl(link).catch(() => null);
+        if (!resolved) throw new Error('Não consegui identificar o produto desse link. Cole o link da página do produto na Shopee.');
+        const generated = await generateShortLink(resolved.originUrl, subIdList([s1, s2]), process.env);
         const file = path.join(__dirname, 'data', 'campaigns.json');
         let store = { campaigns: [] };
         try { store = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
         store.campaigns = (store.campaigns || []).filter((c) => (c.subIds || []).join('/') !== [s1, s2].filter(Boolean).join('/'));
-        store.campaigns.push({ name: String(name || s1), subIds: [s1, s2].filter(Boolean), advertisedItemId: itemId ? Number(itemId) : null, link: generated });
+        store.campaigns.push({ name: String(name || s1), subIds: [s1, s2].filter(Boolean), advertisedItemId: itemId ? Number(itemId) : resolved.itemId, link: generated, originUrl: resolved.originUrl, linkSource: 'shopee-api' });
         fs.mkdirSync(path.dirname(file), { recursive: true });
         fs.writeFileSync(file, JSON.stringify(store, null, 2));
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: true, generated, campaigns: store.campaigns }));
       } catch (e) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ ok: false, error: e.message }));
+        // Falha da API: não salva campanha com link quebrado nem finge sucesso.
+        res.writeHead(502, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: 'Não foi possível gerar o link rastreável pela API da Shopee: ' + e.message }));
       }
     });
     return;
