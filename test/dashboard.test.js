@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const { sign } = require('../lib/shopee');
 const { buildDashboard, matchesCampaign, affiliateLink } = require('../lib/aggregate');
 const { getDashboard, missingKeys } = require('../lib/handler');
+const { utmContent, parseSubIds } = require('../lib/subid');
 
 test('assinatura Shopee SHA256(AppId+Timestamp+Payload+Secret)', () => {
   const expected = crypto.createHash('sha256').update('123' + '1704067200' + '{"query":"x"}' + 'segredo').digest('hex');
@@ -52,8 +53,8 @@ test('link rastreável salvo aparece na campanha do Meta com o mesmo Sub ID', ()
     conversions: [],
   });
   const alf = d.campaigns.find((c) => c.name === 'Shorts alfaiataria');
-  assert.equal(alf.affiliateLink, 'https://s.shopee.com.br/1W1qVCukG7?utm_content=dashmy4gxeaf-instagram---');
-  assert.equal(affiliateLink({ subIds: ['a', 'instagram'], adLink: 'https://s.shopee.com.br/x' }), 'https://s.shopee.com.br/x?utm_content=a-instagram---');
+  assert.equal(alf.affiliateLink, 'https://s.shopee.com.br/1W1qVCukG7?utm_content=dashmy4gxeaf-instagram-ads-dash-v1');
+  assert.equal(affiliateLink({ subIds: ['a', 'instagram'], adLink: 'https://s.shopee.com.br/x' }), 'https://s.shopee.com.br/x?utm_content=a-instagram-ads-dash-v1');
 });
 
 test('campanhas ativas primeiro, desativadas depois, ordem estável', () => {
@@ -108,4 +109,14 @@ test('comissão sem Sub ID fica separada, fora da saia, dentro do total do dia',
   assert.ok(semSub && semSub.commission === 2.81 && semSub.gmv === 44.67);
   const pend = d.pendingProducts.find((p) => p.itemId === 7);
   assert.ok(pend.noSubId && pend.campaignId === 'sem-sub-id');
+});
+
+test('utm_content novo: 5 slots preenchidos, sem traço de slot vazio; antigo segue reconhecido', () => {
+  assert.equal(utmContent(['dashmy4gxeaf', 'instagram']), 'dashmy4gxeaf-instagram-ads-dash-v1');
+  assert.deepEqual(parseSubIds('dashmy4gxeaf-instagram-ads-dash-v1'), ['dashmy4gxeaf', 'instagram']);
+  assert.deepEqual(parseSubIds('dashmy4gxeaf-instagram---'), ['dashmy4gxeaf', 'instagram']);
+  assert.deepEqual(parseSubIds('shortssais2-instagram---'), ['shortssais2', 'instagram']);
+  const c = { subIds: ['dashmy4gxeaf', 'instagram'] };
+  assert.ok(matchesCampaign('dashmy4gxeaf-instagram-ads-dash-v1', c));
+  assert.ok(matchesCampaign('dashmy4gxeaf-instagram---', c));
 });
