@@ -13,7 +13,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 function selectedDates() {
   const dates = [...new Set(DATA.series.map((s) => s.date))].sort();
   if (preset === 'custom') return dates.filter((d) => (!dateFrom || d >= dateFrom) && (!dateTo || d <= dateTo));
-  if (preset === 'yesterday') { const base = DATA.lastCompleteDay || dates[dates.length - 1]; const y = new Date(base + 'T12:00:00Z'); y.setUTCDate(y.getUTCDate() - 1); return dates.filter((d) => d === y.toISOString().slice(0, 10)); }
+  if (preset === 'yesterday') { const base = DATA.lastCompleteDay || dates[dates.length - 1]; if (!base) return []; const y = new Date(base + 'T12:00:00Z'); y.setUTCDate(y.getUTCDate() - 1); return [y.toISOString().slice(0, 10)]; }
   if (preset === 'last') return DATA.lastCompleteDay ? [DATA.lastCompleteDay] : dates.slice(-1);
   if (preset === 'all') return dates;
   return dates.slice(-Number(preset));
@@ -55,8 +55,9 @@ function render() {
   const profit = t.commission - t.spend;
   const roas = t.spend > 0 ? t.commission / t.spend : null;
   const dates = selectedDates();
-  document.getElementById('showing').textContent = dates.length
-    ? 'Mostrando: ' + (dates.length === 1 ? fmtDay(dates[0]) : fmtDay(dates[0]) + ' a ' + fmtDay(dates[dates.length - 1]))
+  const showingDates = metaTodayOnly ? [new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })] : dates;
+  document.getElementById('showing').textContent = showingDates.length
+    ? 'Mostrando: ' + (showingDates.length === 1 ? fmtDay(showingDates[0]) : fmtDay(showingDates[0]) + ' a ' + fmtDay(showingDates[showingDates.length - 1]))
     : 'Sem dados no período';
   const roi = t.spend > 0 ? (profit / t.spend * 100).toFixed(0).replace('-', '−') + '%' : '—';
   document.getElementById('kpis').innerHTML = [
@@ -114,17 +115,23 @@ function render() {
 
 function renderMeta(dates) {
   const daySet = new Set(dates);
-  const list = (DATA.metaCampaigns || []).map((m) => {
+  const mapped = (DATA.metaCampaigns || []).map((m) => {
     let spend = 0, impressions = 0, clicks = 0;
     for (const d of Object.keys(m.daily || {})) if (daySet.has(d)) { spend += m.daily[d].spend; impressions += m.daily[d].impressions; clicks += m.daily[d].clicks; }
     const camp = DATA.campaigns.find((c) => c.metaCampaignId === m.id || c.name === m.name);
     const commission = camp ? DATA.series.filter((x) => x.campaignId === camp.id && daySet.has(x.date)).reduce((a, x) => a + x.commission, 0) : 0;
     return { ...m, spend, impressions, clicks, commission, roas: spend > 0 && commission > 0 ? commission / spend : null, ctr: impressions ? clicks / impressions * 100 : 0, cpc: clicks ? spend / clicks : 0, cpm: impressions ? spend / impressions * 1000 : 0 };
-  }).filter((m) => (m.spend > 0 || m.impressions > 0) && (!campaignId || (DATA.campaigns.find((c) => c.id === campaignId) || {}).metaCampaignId === m.id || (DATA.campaigns.find((c) => c.id === campaignId) || {}).name === m.name));
+  });
+  const selectedCamp = campaignId ? (DATA.campaigns.find((c) => c.id === campaignId) || {}) : null;
+  const inSelection = (m) => !selectedCamp || selectedCamp.metaCampaignId === m.id || selectedCamp.name === m.name;
+  // Dia sem gasto (ex.: Ontem com ads pausados) ainda pode ter comissão de cookie:
+  // manter a linha. Se tudo estiver zerado, mostrar as campanhas zeradas em vez de tabela vazia.
+  let list = mapped.filter((m) => (m.spend > 0 || m.impressions > 0 || m.commission > 0) && inSelection(m));
+  if (!list.length) list = mapped.filter(inSelection);
   const tot = list.reduce((a, m) => ({ spend: a.spend + m.spend, impressions: a.impressions + m.impressions, clicks: a.clicks + m.clicks }), { spend: 0, impressions: 0, clicks: 0 });
   const num = (v) => Math.round(v).toLocaleString('pt-BR');
   document.getElementById('metaKpis').innerHTML = [
-    ['Gasto total', brl(tot.spend), list.length + ' campanha(s) com gasto', '#2f7bff'],
+    ['Gasto total', brl(tot.spend), list.filter((m) => m.spend > 0).length + ' campanha(s) com gasto', '#2f7bff'],
     ['Cliques', num(tot.clicks), 'CPC médio ' + brl(tot.clicks ? tot.spend / tot.clicks : 0), '#ee4d2d'],
     ['Impressões', num(tot.impressions), 'CPM médio ' + brl(tot.impressions ? tot.spend / tot.impressions * 1000 : 0), '#ffb020'],
     ['CTR médio', (tot.impressions ? tot.clicks / tot.impressions * 100 : 0).toFixed(2).replace('.', ',') + '%', 'cliques por impressão', '#2ee59d'],
@@ -155,9 +162,10 @@ async function load() {
   setupPush();
 }
 document.getElementById('refresh').onclick = load;
-document.querySelectorAll('#presets button').forEach((b) => b.onclick = () => {
+document.querySelectorAll('#presets button[data-preset]').forEach((b) => b.onclick = () => {
   preset = b.dataset.preset; document.getElementById('customRange').hidden = preset !== 'custom';
-  document.querySelectorAll('#presets button').forEach((x) => x.classList.toggle('active', x === b));
+  metaTodayOnly = false; document.getElementById('metaToday').classList.remove('active');
+  document.querySelectorAll('#presets button[data-preset]').forEach((x) => x.classList.toggle('active', x === b));
   render();
 });
 document.querySelectorAll('#customRange input[type=date]').forEach((i) => i.onclick = () => { try { i.showPicker(); } catch {} });
@@ -180,7 +188,7 @@ document.querySelectorAll('.side-nav a').forEach((a) => a.onclick = (e) => {
   document.querySelectorAll('.side-nav a').forEach((x) => x.classList.toggle('active', x === a));
   const view = a.dataset.view || 'overview';
   document.getElementById('view-overview').hidden = view !== 'overview';
-  document.getElementById('view-meta').hidden = view !== 'meta'; document.getElementById('metaToday').hidden = view !== 'meta'; if (view !== 'meta' && metaTodayOnly) { metaTodayOnly = false; document.getElementById('metaToday').classList.remove('active'); }
+  document.getElementById('view-meta').hidden = view !== 'meta'; document.getElementById('metaToday').hidden = view !== 'meta'; if (view !== 'meta' && metaTodayOnly) { metaTodayOnly = false; document.getElementById('metaToday').classList.remove('active'); document.querySelectorAll('#presets button[data-preset]').forEach((x) => x.classList.toggle('active', x.dataset.preset === preset)); render(); }
   document.getElementById('view-novo').hidden = view !== 'novo';
   document.getElementById('presets').hidden = view === 'novo';
   document.querySelector('.topbar h1').textContent = view === 'meta' ? 'Meta Ads' : view === 'novo' ? 'Novo produto' : 'Visão geral';
@@ -236,5 +244,9 @@ document.addEventListener('click', async (e) => {
     setTimeout(() => { copyBtn.textContent = 'Copiar link'; }, 2000);
     return;
   }
-  if (e.target.id === 'metaToday') { metaTodayOnly = !metaTodayOnly; e.target.classList.toggle('active', metaTodayOnly); render(); }
+  if (e.target.id === 'metaToday') {
+    metaTodayOnly = !metaTodayOnly; e.target.classList.toggle('active', metaTodayOnly);
+    document.querySelectorAll('#presets button[data-preset]').forEach((x) => x.classList.toggle('active', !metaTodayOnly && x.dataset.preset === preset));
+    render();
+  }
 });
