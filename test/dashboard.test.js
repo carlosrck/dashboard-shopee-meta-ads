@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const crypto = require('crypto');
-const { sign } = require('../lib/shopee');
+const { sign, generateShortLink, resolveOriginUrl, stripTrackingParams } = require('../lib/shopee');
 const { buildDashboard, matchesCampaign, affiliateLink } = require('../lib/aggregate');
 const { getDashboard, missingKeys } = require('../lib/handler');
 const { utmContent, parseSubIds } = require('../lib/subid');
@@ -53,8 +53,12 @@ test('link rastreável salvo aparece na campanha do Meta com o mesmo Sub ID', ()
     conversions: [],
   });
   const alf = d.campaigns.find((c) => c.name === 'Shorts alfaiataria');
-  assert.equal(alf.affiliateLink, 'https://s.shopee.com.br/1W1qVCukG7?utm_content=dashmy4gxeaf-instagram-ads-dash-v1');
-  assert.equal(affiliateLink({ subIds: ['a', 'instagram'], adLink: 'https://s.shopee.com.br/x' }), 'https://s.shopee.com.br/x?utm_content=a-instagram-ads-dash-v1');
+  // Link antigo com utm_content colado em link curto NÃO é rastreável:
+  // a Shopee ignora e o clique chega sem Sub ID. Só link da API é exibido.
+  assert.equal(alf.affiliateLink, null);
+  assert.equal(affiliateLink({ subIds: ['a', 'instagram'], adLink: 'https://s.shopee.com.br/x?utm_content=a-instagram---' }), null);
+  assert.equal(affiliateLink({ subIds: ['a', 'instagram'], link: 'https://s.shopee.com.br/abc', linkSource: 'shopee-api' }), 'https://s.shopee.com.br/abc');
+  assert.equal(affiliateLink({ subIds: ['a', 'instagram'], shortLink: 'https://s.shopee.com.br/xyz' }), 'https://s.shopee.com.br/xyz');
 });
 
 test('campanhas ativas primeiro, desativadas depois, ordem estável', () => {
@@ -119,4 +123,53 @@ test('utm_content novo: 5 slots preenchidos, sem traço de slot vazio; antigo se
   const c = { subIds: ['dashmy4gxeaf', 'instagram'] };
   assert.ok(matchesCampaign('dashmy4gxeaf-instagram-ads-dash-v1', c));
   assert.ok(matchesCampaign('dashmy4gxeaf-instagram---', c));
+});
+
+test('generateShortLink: mutation com originUrl limpa e 5 Sub IDs (mock)', async () => {
+  let sent = null;
+  const fetchFn = async (url, opts) => {
+    sent = JSON.parse(opts.body).query;
+    return { ok: true, json: async () => ({ data: { generateShortLink: { shortLink: 'https://s.shopee.com.br/NovoLink123' } } }) };
+  };
+  const link = await generateShortLink(
+    'https://shopee.com.br/product/1366786187/58256679669?utm_content=outro-instagram---&sp_atk=zzz',
+    ['dashmy4gxeaf', 'instagram', 'ads', 'dash', 'v1'],
+    { SHOPEE_APP_ID: '123', SHOPEE_APP_SECRET: 'segredo' }, fetchFn);
+  assert.equal(link, 'https://s.shopee.com.br/NovoLink123');
+  assert.match(sent, /mutation \{ generateShortLink\(input: \{ originUrl: "https:\/\/shopee\.com\.br\/product\/1366786187\/58256679669", subIds: \["dashmy4gxeaf","instagram","ads","dash","v1"\] \}\) \{ shortLink \} \}/);
+});
+
+test('generateShortLink: erro da API propaga, sem link quebrado', async () => {
+  const fetchFn = async () => ({ ok: true, json: async () => ({ errors: [{ message: 'invalid subIds' }] }) });
+  await assert.rejects(
+    generateShortLink('https://shopee.com.br/product/1/2', ['a'], { SHOPEE_APP_ID: '1', SHOPEE_APP_SECRET: 'x' }, fetchFn),
+    /Shopee API: invalid subIds/);
+  const fetchVazio = async () => ({ ok: true, json: async () => ({ data: { generateShortLink: { shortLink: null } } }) });
+  await assert.rejects(
+    generateShortLink('https://shopee.com.br/product/1/2', ['a'], { SHOPEE_APP_ID: '1', SHOPEE_APP_SECRET: 'x' }, fetchVazio),
+    /não devolveu link válido/);
+});
+
+test('resolveOriginUrl: link curto resolve até product/shop/item (mock)', async () => {
+  const fetchFn = async () => ({ url: 'https://shopee.com.br/opaanlp/1062682969/40904326409?x=1', text: async () => '' });
+  const r = await resolveOriginUrl('https://s.shopee.com.br/1W1qVCukG7?utm_content=dashmy4gxeaf-instagram---', fetchFn);
+  assert.equal(r.originUrl, 'https://shopee.com.br/product/1062682969/40904326409');
+  assert.equal(r.itemId, 40904326409);
+  const direto = await resolveOriginUrl('https://shopee.com.br/product/1366786187/58256679669?utm_source=x', fetchFn);
+  assert.equal(direto.originUrl, 'https://shopee.com.br/product/1366786187/58256679669');
+  assert.equal(stripTrackingParams('https://s.shopee.com.br/x?utm_content=a-b---'), 'https://s.shopee.com.br/x');
+});
+
+test('campanha com link da API (sem utm visível) casa pelo link salvo', () => {
+  const d = buildDashboard({
+    config: { campaigns: [{ name: 'Produto novo', subIds: ['dashabc123', 'instagram'], link: 'https://s.shopee.com.br/ApiLink999', originUrl: 'https://shopee.com.br/product/1/2', linkSource: 'shopee-api' }] },
+    metaRows: [{ campaign_id: '77', campaign_name: 'Campanha Meta X', spend: '6.00', date_start: '2026-12-28' }],
+    budgets: { 77: { name: 'Campanha Meta X', status: 'ACTIVE' } },
+    adLinks: { 77: { subs: [], link: 'https://s.shopee.com.br/ApiLink999' } },
+    conversions: [{ purchaseTime: Math.floor(new Date('2026-12-28T12:00:00-03:00').getTime() / 1000), totalCommission: '8.90', utmContent: 'dashabc123-instagram-ads-dash-v1', orders: [{ orderStatus: 'PENDING', items: [{ itemId: 2, itemName: 'P', itemTotalCommission: '8.90', qty: 1 }] }] }],
+  });
+  const camp = d.campaigns.find((c) => c.metaCampaignId === '77');
+  assert.deepEqual(camp.subIds, ['dashabc123', 'instagram']);
+  assert.equal(camp.commission, 8.9);
+  assert.equal(camp.affiliateLink, 'https://s.shopee.com.br/ApiLink999');
 });
