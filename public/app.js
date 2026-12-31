@@ -3,6 +3,7 @@ let DATA = null;
 let preset = 'last';
 let dateFrom = '', dateTo = '';
 let campaignId = '';
+let expandedCampaignId = '';
 let metaTodayOnly = false;
 let alertsHtml = null;
 
@@ -32,6 +33,30 @@ function noSubIdTotals() {
   return DATA.series.filter((s) => s.campaignId === 'sem-sub-id' && dates.has(s.date))
     .reduce((a, s) => ({ commission: a.commission + s.commission, orders: a.orders + s.orders }), { commission: 0, orders: 0 });
 }
+
+// Submenu da campanha: últimos 7 dias (até o último dia completo), dia a dia.
+// Verde = lucro no dia (comissão > gasto), vermelho = prejuízo, neutro = zerado/empate.
+function campaignDailyDetail(c) {
+  const dates = [...new Set(DATA.series.map((s) => s.date))].sort();
+  const base = DATA.lastCompleteDay || dates[dates.length - 1];
+  if (!base) return '';
+  const byDate = {};
+  for (const s of DATA.series) if (s.campaignId === c.id) byDate[s.date] = s;
+  const rowsHtml = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(base + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - i);
+    const iso = d.toISOString().slice(0, 10);
+    const s = byDate[iso] || { spend: 0, commission: 0 };
+    const profit = s.commission - s.spend;
+    const cls = profit > 0 ? 'day-pos' : profit < 0 ? 'day-neg' : 'day-zero';
+    const roas = s.spend > 0 ? (s.commission / s.spend).toFixed(2).replace('.', ',') : '—';
+    const weekday = d.toLocaleDateString('pt-BR', { weekday: 'short', timeZone: 'UTC' }).replace('.', '');
+    rowsHtml.push(`<tr class="${cls}"><td>${weekday} ${fmtDay(iso).slice(0, 5)}</td><td>${brl(s.spend)}</td><td>${brl(s.commission)}</td><td class="${profit > 0 ? 'pos' : profit < 0 ? 'neg' : ''}"><strong>${roas}</strong></td></tr>`);
+  }
+  return `<div class="campaign-detail"><div class="campaign-detail-title">Últimos 7 dias · dia a dia</div>
+    <table class="daily7"><thead><tr><th>Dia</th><th>Gasto</th><th>Comissão</th><th>ROAS</th></tr></thead><tbody>${rowsHtml.join('')}</tbody></table></div>`;
+}
+function toggleCampaignDetail(id) { expandedCampaignId = expandedCampaignId === id ? '' : id; render(); }
 
 function campaignLink(c) { return c.affiliateLink || ''; } // só link gerado pela API Shopee; link antigo com utm colado não marca Sub ID
 function linkRow(c) {
@@ -102,9 +127,10 @@ function render() {
   document.getElementById('campaigns').innerHTML = DATA.campaigns.map((c) => {
     const sel = rows().filter((s) => s.campaignId === c.id).reduce((a, s) => ({ spend: a.spend + s.spend, commission: a.commission + s.commission }), { spend: 0, commission: 0 });
     const p = sel.commission - sel.spend;
-    return `<div class="card campaign" onclick="toggleCampaign('${c.id}')"><div><strong>${esc(c.name)}</strong> <span class="badge">${c.status === 'ACTIVE' ? 'ativa' : c.status ? 'desativada' : '—'}</span> ${c.subIdPending ? '<span class="muted">· Sub ID pendente</span>' : ''}
-      <div class="muted">Sub ID ${esc((c.subIds || []).join('/') || '—')}</div>${linkRow(c)}</div>
-      <div class="metrics"><div><span>Gasto</span><strong>${brl(sel.spend)}</strong></div><div><span>Comissão</span><strong>${brl(sel.commission)}</strong></div><div><span>Lucro</span><strong class="${p >= 0 ? 'pos' : 'neg'}">${brl(p)}</strong></div><div><span>ROAS</span><strong class="${sel.spend > 0 && sel.commission / sel.spend >= 1 ? 'pos' : 'neg'}">${sel.spend > 0 ? (sel.commission / sel.spend).toFixed(2).replace('.', ',') : '—'}</strong></div></div></div>`;
+    const expanded = expandedCampaignId === c.id;
+    return `<div class="card campaign" onclick="toggleCampaign('${c.id}')"><div><button type="button" class="campaign-name" onclick="event.stopPropagation();toggleCampaignDetail('${c.id}')" aria-expanded="${expanded}"><strong>${esc(c.name)}</strong><span class="campaign-chevron">${expanded ? '▾' : '▸'}</span></button> <span class="badge">${c.status === 'ACTIVE' ? 'ativa' : c.status ? 'desativada' : '—'}</span> ${c.subIdPending ? '<span class="muted">· Sub ID pendente</span>' : ''}
+      <div class="muted">Sub ID ${esc((c.subIds || []).join('/') || '—')} · toque no nome pra ver os últimos 7 dias</div>${linkRow(c)}</div>
+      <div class="metrics"><div><span>Gasto</span><strong>${brl(sel.spend)}</strong></div><div><span>Comissão</span><strong>${brl(sel.commission)}</strong></div><div><span>Lucro</span><strong class="${p >= 0 ? 'pos' : 'neg'}">${brl(p)}</strong></div><div><span>ROAS</span><strong class="${sel.spend > 0 && sel.commission / sel.spend >= 1 ? 'pos' : 'neg'}">${sel.spend > 0 ? (sel.commission / sel.spend).toFixed(2).replace('.', ',') : '—'}</strong></div></div>${expanded ? campaignDailyDetail(c) : ''}</div>`;
   }).join('') + (!campaignId && noSubIdTotals().orders ? `<div class="card"><strong>⚠️ Sem Sub ID — origem não identificada</strong> <span class="badge">não atribuída</span><div class="muted">A Shopee não marcou o Sub ID nessa(s) venda(s), então ela não entra em nenhuma campanha acima — pode ser de um anúncio em teste. Confira clique/pedido no Portal do Afiliado antes de julgar o teste.</div><div class="metrics"><div><span>Comissão</span><strong>${brl(noSubIdTotals().commission)}</strong></div><div><span>Pedidos</span><strong>${noSubIdTotals().orders}</strong></div></div></div>` : '')
     + (DATA.unassigned && DATA.unassigned.orders ? `<div class="card muted">Comissão sem campanha vinculada: ${brl(DATA.unassigned.commission)} (${DATA.unassigned.orders} pedidos)</div>` : '');
 
